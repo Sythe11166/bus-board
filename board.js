@@ -18,8 +18,9 @@ const T=(x,y,s,a='start',z=.86,p=svg)=>{const e=el('text',{x,y,'font-size':z,'te
 T(-10.6,1.2,'Auckland isthmus',undefined,1.7);T(-10.6,2.7,'Frequent buses',undefined,1.15);
 const LG=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
 const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
-/* one pale outline round lines that finish near each other */
-for(const[,p]of D.H)el('path',{class:'hub',d:p},HB);
+/* interchanges: white shapes first, then the same shapes a little smaller in the board's colour, then each line's own stop */
+const HS=[];for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:t},HB);if(w)el('path',{class:c+' stop',d:w},HB);for(const[x,y]of m)el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB)}
+  for(const[x,y,i]of m){const g=el('g',{class:'at',style:'--c:'+GR[i][1]},HB);el('circle',{cx:x,cy:y,r:.2,class:'end'},g);el('circle',{cx:x,cy:y,r:.075,class:'off'},g);HS.push([i,g])}}
 const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h*.3,fill:GR[i][1]},g);T(x,y+.26,s,'middle',.72,g);return[i,g]});
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
 /* timetable */
@@ -53,7 +54,7 @@ svg.addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matri
 /* route buttons */
 $('routes').innerHTML='<button id="all" class="wide" aria-pressed="true">All routes <span id="n-all"></span></button>'+GR.map(([g,c])=>`<button data-g="${g}" class="${g.length>3?'wide':''}" style="--c:${c}" aria-pressed="false">${g}<span id="n-${g}"></span></button>`).join('');
 function pick(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',only.has(b.dataset.g)));$('all').setAttribute('aria-pressed',!only.size);
-  svg.classList.toggle('some',only.size>0);RT.forEach((g,i)=>{const on=only.has(GR[i][0]);g.classList.toggle('on',on);if(on)LG.append(g)});TAG.forEach(([i,g])=>g.classList.toggle('on',only.has(GR[i][0])));
+  svg.classList.toggle('some',only.size>0);RT.forEach((g,i)=>{const on=only.has(GR[i][0]);g.classList.toggle('on',on);if(on)LG.append(g)});[...TAG,...HS].forEach(([i,g])=>g.classList.toggle('on',only.has(GR[i][0])));
   for(const[,o]of lit)o.g.remove();lit.clear();sel=null;draw()}
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='all')only.clear();else only.has(b.dataset.g)?only.delete(b.dataset.g):only.add(b.dataset.g);pick()};
 /* day chart and controls */

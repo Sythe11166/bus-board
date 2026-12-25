@@ -177,42 +177,59 @@ for c,(g,p) in paths.items():                          # the longest stretch wit
     s=sorted(next((sum(d(a,b) for a,b in zip(p[:i+1],p[1:i+1]))+d(p[i],l[:2]) for i in range(len(p)-1) if abs(d(p[i],l[:2])+d(l[:2],p[i+1])-d(p[i],p[i+1]))<.004),0) for l in lights if l[2]==groups.index(g) and near(p,l[:2])[0]<.02)
     m_=max(y-x for x,y in zip(s,s[1:]));print(c,'longest gap',round(m_,1),end='; ')
 print()
-# HUBS. Where lines finish near each other, one pale outline round their ends and round any line that also stops there.
-# Straight or 45 degree sides, like everything else. place -> the passing lines it takes in
-HUBR=.5;HUBS={'WYN':[],'BRI':['InnerLink','CityLink'],'GLI':[],'NLY':[],'ONE':['67'],'STL':[],'NMK':['InnerLink','70','75','30'],'PAN':['74'],'SYL':['74'],'WKW':['25']}
-def onroute(g,z):      # the closest point of a route to a spot
-    return min((near(p,z)[:2] for q,p in paths.values() if q==g),key=lambda a:a[0])[1]
-def octagon(Q):        # the tightest shape with straight and 45 degree sides round some points
-    x0,x1,y0,y1=min(q[0] for q in Q),max(q[0] for q in Q),min(q[1] for q in Q),max(q[1] for q in Q);s=[q[0]+q[1] for q in Q];t=[q[0]-q[1] for q in Q];s0,s1,t0,t1=min(s),max(s),min(t),max(t)
-    o=[(s0-y0,y0),(t1+y0,y0),(x1,x1-t1),(x1,s1-x1),(s1-y1,y1),(t0+y1,y1),(x0,x0-t0),(x0,s0-x0)]
-    return [q for n,q in enumerate(o) if d(q,o[n-1])>.01] or [o[0]]
+# INTERCHANGES. Every line that stops at a shared place gets an outlined stop on one of its own lights. Lines side by side share a pill,
+# and thin links (straight or 45 degrees) join the rest into one shape. place -> the passing lines it takes in
+HUBS={'WYN':[],'BRI':['InnerLink','CityLink'],'GLI':[],'NLY':[],'ONE':['67'],'STL':['22','65'],'NMK':['InnerLink','70','75','30'],'PAN':['74'],'SYL':['74'],'WKW':['25']}
+STOPR,LINKR,EDGE=.27,.1,.08                            # inside half widths of a stop and a link, and the outline
+def dseg(z,a,q):
+    l=d(a,q);t=0 if l<1e-9 else max(0,min(1,((z[0]-a[0])*(q[0]-a[0])+(z[1]-a[1])*(q[1]-a[1]))/l/l));return d(z,(a[0]+t*(q[0]-a[0]),a[1]+t*(q[1]-a[1])))
 hubs={}
 for k,extra in HUBS.items():
-    E_=[E['now'] for E in ENDS if E['n']==k];c=(sum(q[0] for q in E_)/len(E_),sum(q[1] for q in E_)/len(E_));hubs[k]=octagon(E_+[onroute(g,c) for g in extra])
-def ring(P,r):
-    if len(P)==1:x,y=P[0];return f'M{x-r:.2f} {y:.2f}a{r} {r} 0 1 1 {2*r} 0a{r} {r} 0 1 1 {-2*r} 0Z'
-    s=''
-    for n in range(len(P)):
-        a,q=P[n-1],P[n];l=d(a,q);nx,ny=(q[1]-a[1])/l*r,-(q[0]-a[0])/l*r;s+=(f'A{r} {r} 0 0 1 ' if s else 'M')+f'{a[0]+nx:.2f} {a[1]+ny:.2f}L{q[0]+nx:.2f} {q[1]+ny:.2f}'
-    a,q=P[-1],P[0];l=d(a,q);x,y=a[0]+(q[1]-a[1])/l*r,a[1]-(q[0]-a[0])/l*r
-    return s+f'A{r} {r} 0 0 1 {x:.2f} {y:.2f}Z'
-def rim(P,r):          # points along a hub's outline
-    o=[];area=sum(a[0]*q[1]-q[0]*a[1] for a,q in zip(P,P[1:]+P[:1]))
-    for n in range(len(P)):
-        a,q=P[n-1],P[n];l=d(a,q)
-        if l<.01:o+=[(q[0]+r*math.cos(t/6*math.pi),q[1]+r*math.sin(t/6*math.pi)) for t in range(12)];continue
-        nx,ny=(q[1]-a[1])/l,-(q[0]-a[0])/l
-        for t in range(int(l/.2)+2):
-            f=min(1,t*.2/l);z=(a[0]+f*(q[0]-a[0]),a[1]+f*(q[1]-a[1]));o+=[(z[0]+nx*r,z[1]+ny*r)]+([(z[0]-nx*r,z[1]-ny*r)] if len(P)==2 else [])
-        o+=[(q[0]+r*math.cos(t/6*math.pi),q[1]+r*math.sin(t/6*math.pi)) for t in range(12)]
-    return [z for z in o if len(P)<3 or not inside(P,z)]
-def inside(P,z):
-    s=[(q[0]-a[0])*(z[1]-a[1])-(q[1]-a[1])*(z[0]-a[0]) for a,q in zip(P,P[1:]+P[:1])];return all(v>.01 for v in s) or all(v<-.01 for v in s)
-RIM={k:rim(P_,HUBR) for k,P_ in hubs.items()}
+    M_=[]
+    for E in ENDS:
+        if E['n']==k and not any(g==E['g'] for *_,g in M_):M_.append((*E['now'],E['g']))
+    left=list(extra)
+    while left:                                        # passing lines join one at a time, at the light nearest to the shape so far
+        g,l=min(((g,l) for g in left for l in lights if groups[l[2]]==g),key=lambda a:min(d(a[1][:2],q[:2]) for q in M_)+(0 if any(abs(d(a[1][:2],q[:2])-ST)<.02 for q in M_) else .3));left.remove(g);q=min(M_,key=lambda q:d(q[:2],l[:2]))
+        if not any(m is not l and m[2]!=l[2] and d(m[:2],l[:2])<.6 for m in lights):      # alone on its line and nearly level: make it level
+            if abs(l[5])<.05 and .02<abs(l[1]-q[1])<.45:l[1]=round(q[1],3)
+            elif abs(l[6])<.05 and .02<abs(l[0]-q[0])<.45:l[0]=round(q[0],3)
+        M_.append((l[0],l[1],g))
+    wide=[];thin=[];into=[0];out=set(range(1,len(M_)))
+    while out:
+        a,c=min(((a,c) for a in into for c in out),key=lambda e:d(M_[e[0]][:2],M_[e[1]][:2]));into.append(c);out.remove(c);p,q=M_[a][:2],M_[c][:2]
+        if d(p,q)<ST+.05:wide.append([p,q]);continue
+        mid=[l for l in lights if groups[l[2]] in set(extra)|{w[2] for w in M_} and d(l[:2],((p[0]+q[0])/2,(p[1]+q[1])/2))<.03]
+        if mid and d(p,q)<2*ST+.05:M_.append((mid[0][0],mid[0][1],groups[mid[0][2]]));wide.append([p,q]);continue      # a line in between joins the pill
+        dx,dy=q[0]-p[0],q[1]-p[1];m0=min(abs(dx),abs(dy));sx,sy=(1 if dx>0 else -1),(1 if dy>0 else -1)
+        opt=[[p,(p[0]+sx*m0,p[1]+sy*m0),q],[p,(q[0]-sx*m0,q[1]-sy*m0),q]]
+        def cost(o):                                   # keep links off other lights, and off running along a line
+            c0=sum(6 for l in lights if min(dseg(l[:2],x,y) for x,y in zip(o,o[1:]))<.27 and all(d(l[:2],w[:2])>.05 for w in M_))
+            for g2,pp in paths.values():
+                T=sum(d(x,y) for x,y in zip(o,o[1:]));c0+=sum(.4 for n in range(1,int(T/.1)) if near(pp,at(o,n*.1)[:2])[0]<.2)
+            return c0
+        o=min(opt,key=cost);thin.append([z for n,z in enumerate(o) if n==0 or d(z,o[n-1])>.02])
+    for t in thin:                                     # a line of this place that a link runs over, right beside a stop, joins that stop's pill
+        for l in lights:
+            if groups[l[2]] in {w[2] for w in M_} and min(dseg(l[:2],x,y) for x,y in zip(t,t[1:]))<.05:
+                q=next((w for w in M_ if .1<d(w[:2],l[:2])<ST+.05),None)
+                if q and not any(d(w[:2],l[:2])<.05 for w in M_):M_.append((l[0],l[1],groups[l[2]]));wide.append([q[:2],(l[0],l[1])])
+    hubs[k]=(M_,wide,thin)
+def rim(H_):           # points along an interchange's outline, for keeping names and numbers off it
+    M_,wide,thin=H_;o=[]
+    for p,r in [([m_[:2]]*2,STOPR+EDGE) for m_ in M_]+[(w,STOPR+EDGE) for w in wide]+[(t,LINKR+EDGE) for t in thin]:
+        T=sum(d(a,q) for a,q in zip(p,p[1:]))
+        for n in range(int(T/.15)+1):
+            x,y=at(p,n*.15)[:2] if T else p[0];o+=[(x+r*math.cos(t/4*math.pi),y+r*math.sin(t/4*math.pi)) for t in range(8)]
+    return list({(round(x/.12),round(y/.12)):(x,y) for x,y in o}.values())
+RIM={k:rim(H_) for k,H_ in hubs.items()}
 # NAMES. Each sits right beside the line (or hub) it belongs to: off every line, and never closer to a line that doesn't stop there
+def onroute(g,z):      # the closest point of a route to a spot
+    return min((near(p,z)[:2] for q,p in paths.values() if q==g),key=lambda a:a[0])[1]
 samp=[]
 for c,(g,p) in paths.items():
     T=L(p);samp+=[(*at(p,i*.2)[:2],g) for i in range(int(T/.2)+1)]
+samp=list({(round(x,1),round(y,1),g):(x,y,g) for x,y,g in samp}.values())
 samp+=[(k[1]+x,k[2]+y,groups[k[0]]) for k in CAPS for x in(-.2,0,.2) for y in(-.2,0,.2)]
 rims=[(*z,k) for k,Q in RIM.items() for z in Q]
 NAMES=[('WYN','Wynyard Quarter'),('BRI','Britomart'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','K Rd'),('CIV','Civic'),('UNI','University'),('PRN','Parnell'),('HOS','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('KGL','Kingsland'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
@@ -222,16 +239,16 @@ Z=.8;STOPS={k:{r[1] for r in R if k in r[3].split()} for k,_ in NAMES};where={};
 spotof=lambda k:ALONG[k][0] if k in ALONG else (N[k]['x'],N[k]['y'])
 gap=lambda b,q:math.hypot(max(b[0]-q[0],0,q[0]-b[2]),max(b[1]-q[1],0,q[1]-b[3]))
 def spots(k,w):        # every way a name could sit, best first
-    c=spotof(k);A=RIM[k] if k in hubs else [onroute(g,c) for g in STOPS[k]];o=[]
-    mine=[q for q in samp if q[2] in STOPS[k] and d(q[:2],c)<4]
-    if k in hubs:x0,x1,y0,y1=min(q[0] for q in A),max(q[0] for q in A),min(q[1] for q in A),max(q[1] for q in A);A=[((x0+x1)/2,y0),((x0+x1)/2,y1),(x0,(y0+y1)/2),(x1,(y0+y1)/2)]
+    c=spotof(k);A=[q[:2] for q in hubs[k][0]] if k in hubs else [onroute(g,c) for g in STOPS[k]];o=[]
+    near_=[q for q in samp if min(abs(q[0]-a[0]) for a in A)<w+3 and min(abs(q[1]-a[1]) for a in A)<4];rn=[q for q in rims if min(abs(q[0]-a[0]) for a in A)<w+3 and min(abs(q[1]-a[1]) for a in A)<4]
+    mine=[q for q in near_ if q[2] in STOPS[k] and d(q[:2],c)<4]
     for a in A:
         for dx,dy in((0,-1),(0,1),(1,0),(-1,0),(1,-1),(-1,-1),(1,1),(-1,1)):
             for r in [.3+.1*n for n in range(16)]:
                 for sl in [.3*n for n in range(-7,8)]:
                     X=a[0]+dx*(r+w/2)+(sl if dx==0 else 0);Y=a[1]+dy*(r+.29)+(sl*.6 if dy==0 else 0);b=(X-w/2,Y-.29,X+w/2,Y+.29)
-                    hit=sum(b[0]-.25<q[0]<b[2]+.25 and b[1]-.24<q[1]<b[3]+.24 for q in samp)+sum(b[0]-.18<q[0]<b[2]+.18 and b[1]-.18<q[1]<b[3]+.18 for q in rims)
-                    own=min(gap(b,q) for q in (RIM[k] if k in hubs else mine));other=min(gap(b,q) for q in samp if q[2] not in STOPS[k])
+                    hit=sum(b[0]-.25<q[0]<b[2]+.25 and b[1]-.24<q[1]<b[3]+.24 for q in near_)+sum(b[0]-.18<q[0]<b[2]+.18 and b[1]-.18<q[1]<b[3]+.18 for q in rn)
+                    own=min(gap(b,q) for q in (RIM[k] if k in hubs else mine));other=min((gap(b,q) for q in near_ if q[2] not in STOPS[k]),default=9)
                     s=hit*20+min(gap(b,q) for q in A)*9+own*6+abs(sl)*1.2+(1 if dx and dy else 0)+(12 if other<own+.12 and k not in hubs else 0)
                     o.append((s,X,Y,b,hit,round(own,2),round(other,2)))
     o.sort(key=lambda v:v[0]);return o[:400]
@@ -285,5 +302,5 @@ for r in R:
         k,o=edge(a,b);g=real(k,r[0]);s.append([KI[k],o,[[round(x),round(y)] for x,y in(g if o>0 else g[::-1])]])
     q=r[3].split();V.append(dict(c=r[0],g=groups.index(r[1]),to=[q[-1],q[0]],s=s,t=T[r[0]]))
 xs=[q[0] for _,p in paths.values() for q in p];ys=[q[1] for _,p in paths.values() for q in p];print('extent',min(xs),max(xs),min(ys),max(ys))
-D=json.dumps(dict(G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]])] for n in lab],H=[[k,ring(P_,HUBR)] for k,P_ in hubs.items()]),separators=(',',':'),ensure_ascii=False)
-open(NJ,'w').write("/* Lines, lights and timetable estimate, worked out by tools/build.py from Auckland Transport's route lines (April 2025) and timetables. G routes, P lines, T their ends, V services, L lights, B route numbers, N places, H hubs */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)
+D=json.dumps(dict(G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]])] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
+open(NJ,'w').write("/* Lines, lights and timetable estimate, worked out by tools/build.py from Auckland Transport's route lines (April 2025) and timetables. G routes, P lines, T their ends, V services, L lights, B route numbers, N places, H interchanges */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)

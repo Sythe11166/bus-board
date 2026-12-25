@@ -58,6 +58,22 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
   check('every light on its own line',not off,off);check('no light on a crossing',not cross,cross);check('lights in step across lines side by side',not alone,where[:4])
   bad_=[(D['G'][i][0],x,y) for i,x,y in D['T'] if not any(m[2]==i and math.dist(m[:2],(x,y))<.02 for m in L) or any(j!=i and (e:=near(P,(x,y)))[0]<.41 for j,PP in LN.items() for P in PP)]
   check('every line finishes with a light, clear of the others',len(D['T'])>=40 and not bad_,bad_[:4])
+  # interchanges: every stop is on one of its own line's lights, and the shape is in one piece
+  odd=[];
+  for k,M,w,l in D['H']:
+    segs=[[tuple(map(float,q.split())) for q in s.split('L')] for s in (w+l).split('M') if s];seen={0};
+    for x,y,i in M:
+      if not any(m[2]==i and math.dist(m[:2],(x,y))<.02 for m in L):odd.append((k,D['G'][i][0],'no light'))
+    for _ in M:
+      for s in segs:
+        on={n for n,m in enumerate(M) if near(s,m[:2])[0]<.03}
+        if on&seen:seen|=on
+    if len(seen)<len(M):odd.append((k,'in pieces',[D['G'][M[n][2]][0] for n in range(len(M)) if n not in seen]))
+    for s in segs:
+      for a,c in zip(s,s[1:]):
+        u,v=abs(a[0]-c[0]),abs(a[1]-c[1])
+        if min(u,v,abs(u-v))>.03:odd.append((k,'link not straight or 45',a,c))
+  check('interchanges in one piece, on their own lights',len(D['H'])>=10 and not odd,odd[:4])
   check('lights never closer than the lines are',min(math.dist(a[:2],b[:2]) for k,a in enumerate(L) for b in L[:k])>.41)
 async def says(g,x):   # polled from here: the page's CSP refuses Playwright's own waiting
   for _ in range(100):
