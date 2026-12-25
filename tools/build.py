@@ -2,10 +2,8 @@
 import itertools,json,math,re
 from net import *
 ST=.42;PITCH=.8;R0=1.15
-lane=json.load(open('lane.json'));keys=list(E);KI={k:i for i,k in enumerate(keys)}
-# the 27's two ends run into one: its eastern leg takes the lane that lines up with the western one
-for k in('TKG-HLL','HLL-HBO','HBO-WKW'):
-    k=k if k in lane else '-'.join(k.split('-')[::-1]);w=next(q for q in lane if set(q.split('-'))=={'WKS','WKW'});same=(k.split('-')[1]=='WKW' or k in('TKG-HLL','HLL-HBO'))==(w.split('-')[1]=='WKW');assert list(lane[k])==['27'],k;lane[k]['27']=lane[w]['27']*(1 if same else -1)
+lane=json.load(open(LANES));keys=list(E);KI={k:i for i,k in enumerate(keys)}
+fixlanes(lane)
 P={k:[p for i,p in enumerate(drawn(k)) if i==0 or p!=drawn(k)[i-1]] for k in E}
 var=[(r[0],r[1],[edge(a,b) for a,b in zip(r[3].split(),r[3].split()[1:])]) for r in R]
 def offline(segs):     # exact parallel lines: move each straight, then meet the next one where they cross
@@ -48,10 +46,6 @@ def at(p,s):
         if s<=l and l:return(a[0]+s/l*(b[0]-a[0]),a[1]+s/l*(b[1]-a[1]),(b[0]-a[0])/l,(b[1]-a[1])/l)
         s-=l
     return(*p[-1],(p[-1][0]-p[-2][0])/d(p[-1],p[-2]),(p[-1][1]-p[-2][1])/d(p[-1],p[-2]))
-# lines that stop just short of a street they would otherwise cross in their last few metres: (route, last stop) -> how much
-TRIM={('30','CIV'):1.5,('CityLink','KRD'):.8,('25','CIV'):1.1,('18','BRI'):1,('27','BRI'):.9,('70','BRI'):.9,('76','BRI'):.3,('22','VIA'):.5,('24','VIA'):.5,('64','NMK'):1.9,('OuterLink','NMK'):1.4,
-('18','NLY'):.7,('22','NLY'):.7,('67','NLY'):.7,('68','NLY'):1.3,('20','STL'):1,('64','STL'):1.5,('OuterLink','STL'):.8,('30','ONE'):1,('74','ONE'):1,('68','ONE'):.5,('75','GLI'):.9,('TāmakiLink','GLI'):.9,('76','GLI'):.5,('65','GLI'):1,('74','GLI'):.9}
-TRIM1={'67B':(.7,1)}   # and for one variant only
 NODES={r[0]:r[3].split() for r in R}
 paths={};pieces={}
 for c,g,s in var:
@@ -59,7 +53,7 @@ for c,g,s in var:
     for k,o in s:
         p=P[k] if o>0 else P[k][::-1];off=lane[k][g]*ST*o
         segs+=[(a,b,off) for a,b in zip(p,p[1:])]
-    if c=='INN':(a,b,o)=segs[0];mid_=((a[0]+b[0])/2,(a[1]+b[1])/2);segs=[(mid_,b,o)]+segs[1:]+[(a,mid_,o)]      # a closed loop
+    if c==LOOP:(a,b,o)=segs[0];mid_=((a[0]+b[0])/2,(a[1]+b[1])/2);segs=[(mid_,b,o)]+segs[1:]+[(a,mid_,o)]      # a closed loop
     raw=offline(segs);dirs=[];offs=[]
     for a,b,f in segs:
         h=round(math.atan2(b[1]-a[1],b[0]-a[0]),4)
@@ -81,7 +75,7 @@ def crossed(g,z,h):
 # the same place, so its round end always shows whole
 ENDC=.68;ENDS=[]
 for c,(g,p) in paths.items():
-    if c=='INN':continue
+    if c==LOOP:continue
     for e in(0,1):
         q=p if e==0 else p[::-1];l=d(q[0],q[1]);u=((q[1][0]-q[0][0])/l,(q[1][1]-q[0][1])/l);f=-1 if u[0]<-.01 or abs(u[0])<.01 and u[1]<0 else 1
         ENDS.append(dict(c=c,g=g,e=e,z=q[0],u=u,f=f,l=l,n=NODES[c][0 if e==0 else -1]))
@@ -94,6 +88,7 @@ def clear(E,z):
         if a<ENDC and (not same or a<.415):return False
         if same and a<.47 and min(d(q,p[0]),d(q,p[-1]))>.05 and crossed(g,q,h):return False      # the line beside it must be able to have a light there too
     return True
+FULL={c:p for c,(g,p) in paths.items()}
 def cut_():
     for E in ENDS:
         T=L(E['p0']);z=d(E['z'],E['now']);g,p=paths[E['c']];E['t']=z
@@ -114,19 +109,30 @@ for _ in range(4):
                 while (spot(E,E['k'])[0]-spot(F,F['k'])[0])*E['f']<0:E['k']+=1
     for E in ENDS:E['now']=spot(E,E['k'])[2]
     cut_()
-# INTERCHANGES are laid out by hand: the exact spot of every line's stop, so stops touch or sit in one straight run (level, upright or at 45
-# degrees) and no link needs a bend. A line that finishes there is made longer or shorter along its own straight to reach its stop
-HUBS={'WYN':[('20',13.16,1.6),('75',13.58,1.6),('CityLink',14,1.6)],
-'BRI':[('TāmakiLink',22.123,3.283),('76',22.42,3.58),('InnerLink',22.42,4.42),('27',22.42,6.212),('70',22.84,6.212),('18',19.788,6.212),('CityLink',19.491,5.915)],
-'GLI':[('65',47.58,17),('75',48,17),('TāmakiLink',48.42,17),('76',48.84,17),('74',48.42,17.42)],
-'NLY':[('18',-7.42,29.6),('22',-7,29.6),('67',-6.58,29.6),('24',-7,31),('68',-7,32.4)],
-'ONE':[('68',31.58,33.58),('67',32,33.58),('30',32.42,33.58),('74',33.26,34.42)],
-'STL':[('20',7.84,21.566),('22',8.137,21.863),('64',8.434,22.16),('65',8.434,22.58),('OuterLink',8.434,23)],
-'NMK':[('OuterLink',28.16,12.8),('InnerLink',28.58,12.8),('70',27.074,13.886),('InnerLink',26.777,14.183),('75',26.48,14.48),('30',26.48,15.42),('64',26.48,15.84)],
-'PAN':[('70',48,25.16),('74',48.42,25.16)],'SYL':[('66',48,30.4),('74',48.42,30.4)],'WKW':[('25',16.8,37),('27',16.8,37.42)]}
+if HUBAT:              # other areas: a stop wherever each line passes the place, unless it is set by hand
+    for k in HUBAT:
+        if k in HUBS:continue
+        o=[]
+        for g,ax,v in PIN.get(k,[]):      # pinned: where the line crosses this x, y or diagonal, nearest the place
+            F_={'x':lambda q:q[0],'y':lambda q:q[1],'s':lambda q:q[0]+q[1],'t':lambda q:q[0]-q[1]}[ax];Z_=[]     # s and t cut across the two diagonals
+            for c,p in FULL.items():
+                if paths[c][0]==g:
+                    for a_,b_ in zip(p,p[1:]):
+                        fa,fb=F_(a_),F_(b_)
+                        if abs(fa-fb)>1e-9 and min(fa,fb)-1e-9<=v<=max(fa,fb)+1e-9:t=(v-fa)/(fb-fa);Z_.append((a_[0]+t*(b_[0]-a_[0]),a_[1]+t*(b_[1]-a_[1])))
+            Z_=[z for z in Z_ if d(z,(N[k]['x'],N[k]['y']))<4 and not any(q[0]==g and d(q[1:],z)<.2 for q in o)]
+            if not Z_:print('pin misses its line',k,g,ax,v);continue
+            z=min(Z_,key=lambda z:d(z,(N[k]['x'],N[k]['y'])));o.append((g,z[0],z[1]))
+        if o:HUBS[k]=o;continue
+        for c,p in FULL.items():
+            for k_ in [k]+[a for a,b_ in ALSO.items() if b_==k]:
+                if k_ not in NODES[c]:continue
+                g=paths[c][0];z=near(p,(N[k_]['x'],N[k_]['y']))[1]
+                if not any(q[0]==g and d(q[1:],z)<.2 for q in o):o.append((g,z[0],z[1]))
+        HUBS[k]=o
 for E in ENDS:
-    for g,x,y in HUBS.get(E['n'],[]):
-        if g!=E['g']:continue
+    B_=[q for q in HUBS.get(ALSO.get(E['n'],E['n']),[]) if q[0]==E['g']]
+    for g,x,y in sorted(B_,key=lambda q:d(q[1:],E['z']))[:1]:
         q=paths[E['c']][1];q=q if E['e']==0 else q[::-1];w=(x-q[0][0],y-q[0][1]);t=w[0]*E['u'][0]+w[1]*E['u'][1];off_=abs(w[0]*E['u'][1]-w[1]*E['u'][0])
         if off_>.02:print('stop off its line',E['n'],g,'is at',[round(a,3) for a in q[0]],'heading',[round(a,2) for a in E['u']],'off by',round(off_,3));continue
         if t<0:pieces[E['c']].append((0,[(x,y),q[0]]))
@@ -163,7 +169,7 @@ for E in ENDS:           # an end always has its light
     if [groups.index(g),round(E['now'][0],3),round(E['now'][1],3)] in CAPS and not any(w[1]==g and d(w[0],E['now'])<.02 for w in dots):dots.append([E['now'],g,E['c'],0,near(p,E['now'])[2]])
 for M_ in HUBS.values():  # and so has every stop at an interchange
     for x,y,g in M_:
-        c,p=next((c,p) for c,(q,p) in paths.items() if q==g and near(p,(x,y))[0]<.02);dots[:]=[w for w in dots if not(w[1]==g and 1e-6<d(w[0],(x,y))<SMIN)]
+        c,p=next((c,p) for c,(q,p) in paths.items() if q==g and near(p,(x,y))[0]<.02);dots[:]=[w for w in dots if not(w[1]==g and 1e-6<d(w[0],(x,y))<SMIN and not any(HUBAT and q[2]==g and d(q[:2],w[0])<.02 for q in M_))]
         if not any(w[1]==g and d(w[0],(x,y))<.02 for w in dots):dots.append([(x,y),g,c,0,near(p,(x,y))[2]])
 def beside(w):         # the lines running alongside this spot
     o=[]
@@ -181,7 +187,8 @@ def rows(D):           # 5: on a shared street a row has a light on every line, 
         D=keep
 for w in dots:w.append(beside(w))
 S=rows(sorted([w for w in dots if not w[3]],key=lambda w:not isend(w)))
-S=rows([w for i,w in enumerate(S) if not any(v[1]==w[1] and d(v[0],w[0])<SMIN for v in S[:i])])
+hubdot=lambda w:bool(HUBAT) and any(q[2]==w[1] and d(q[:2],w[0])<.02 for M_ in HUBS.values() for q in M_)
+S=rows([w for i,w in enumerate(S) if not any(v[1]==w[1] and d(v[0],w[0])<(.05 if hubdot(v) and hubdot(w) else SMIN) for v in S[:i])])
 # 6: a corner gets one only with nearly a full step of room on both sides, for every line going round it
 C=rows([w for w in dots if w[3] and not any(v[1]==w[1] and d(v[0],w[0])<.7 for v in S)])
 C=rows([w for i,w in enumerate(C) if not any(v[1]==w[1] and d(v[0],w[0])<.7 for v in C[:i])])
@@ -229,9 +236,6 @@ for c,(g,p) in paths.items():
 samp=list({(round(x,1),round(y,1),g):(x,y,g) for x,y,g in samp}.values())
 samp+=[(k[1]+x,k[2]+y,groups[k[0]]) for k in CAPS for x in(-.2,0,.2) for y in(-.2,0,.2)]
 rims=[(*z,k) for k,Q in RIM.items() for z in Q]
-NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','Karanga-a-Hape'),('CIV','Te Waihorotiu'),('UNI','University'),('PRN','Parnell'),('HOS','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('KGL','Kingsland'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
-# places that sit part way along a street: where on the drawing, where really, and which routes stop there
-ALONG={'RMG':((33,17),(174.7985,-36.8809),{'75'}),'OKB':((36.6,2),(174.8150,-36.8505),{'TāmakiLink'}),'BSA':((13,24.8),(174.7370,-36.8894),{'24'}),'PRN':((28.4,9.4),(174.7811,-36.8563),{'InnerLink','OuterLink'})}
 Z=.8;STOPS={k:{r[1] for r in R if k in r[3].split()} for k,_ in NAMES};where={};STOPS.update({k:v[2] for k,v in ALONG.items()})
 spotof=lambda k:ALONG[k][0] if k in ALONG else (N[k]['x'],N[k]['y'])
 gap=lambda b,q:math.hypot(max(b[0]-q[0],0,q[0]-b[2]),max(b[1]-q[1],0,q[1]-b[3]))
@@ -241,6 +245,7 @@ def spots(k,w):        # every way a name could sit, best first
     mine=[q for q in near_ if q[2] in STOPS[k] and d(q[:2],c)<4]
     for a in A:
         for dx,dy in((0,-1),(0,1),(1,0),(-1,0),(1,-1),(-1,-1),(1,1),(-1,1)):
+            if globals().get('SIDE',{}).get(k,(dx,dy))!=(dx,dy):continue
             for r in [.3+.1*n for n in range(16)]:
                 for sl in [.3*n for n in range(-7,8)]:
                     X=a[0]+dx*(r+w/2)+(sl if dx==0 else 0);Y=a[1]+dy*(r+.29)+(sl*.6 if dy==0 else 0);b=(X-w/2,Y-.29,X+w/2,Y+.29)
@@ -249,7 +254,7 @@ def spots(k,w):        # every way a name could sit, best first
                     s=hit*20+min(gap(b,q) for q in A)*9+own*6+abs(sl)*1.2+(1 if dx and dy else 0)+(12 if other<own+.12 and k not in hubs else 0)
                     o.append((s,X,Y,b,hit,round(own,2),round(other,2)))
     o.sort(key=lambda v:v[0]);return o[:400]
-CW={' ': 0.252, '-': 0.46, 'A': 0.728, 'B': 0.659, 'C': 0.737, 'E': 0.605, 'G': 0.749, 'H': 0.746, 'I': 0.277, 'K': 0.703, 'L': 0.565, 'M': 0.922, 'N': 0.759, 'O': 0.769, 'P': 0.645, 'Q': 0.773, 'R': 0.652, 'S': 0.65, 'T': 0.66, 'U': 0.736, 'W': 1.02, 'a': 0.574, 'b': 0.624, 'c': 0.583, 'd': 0.624, 'e': 0.591, 'f': 0.389, 'g': 0.625, 'h': 0.612, 'i': 0.262, 'k': 0.569, 'l': 0.262, 'm': 0.9, 'n': 0.612, 'o': 0.609, 'p': 0.624, 'r': 0.397, 's': 0.549, 't': 0.353, 'u': 0.612, 'v': 0.587, 'w': 0.839, 'y': 0.588, 'ā': 0.574, 'Ō': 0.769}   # letter widths in Inter SemiBold
+CW={' ': 0.252, '-': 0.46, 'A': 0.728, 'B': 0.659, 'C': 0.737, 'E': 0.605, 'G': 0.749, 'H': 0.746, 'I': 0.277, 'K': 0.703, 'L': 0.565, 'M': 0.922, 'N': 0.759, 'O': 0.769, 'P': 0.645, 'Q': 0.773, 'R': 0.652, 'S': 0.65, 'T': 0.66, 'U': 0.736, 'W': 1.02, 'a': 0.574, 'b': 0.624, 'c': 0.583, 'd': 0.624, 'e': 0.591, 'f': 0.389, 'g': 0.625, 'h': 0.612, 'i': 0.262, 'k': 0.569, 'l': 0.262, 'm': 0.9, 'n': 0.612, 'o': 0.609, 'p': 0.624, 'r': 0.397, 's': 0.549, 't': 0.353, 'u': 0.612, 'v': 0.587, 'w': 0.839, 'y': 0.588, 'ā': 0.574, 'Ō': 0.769,'D':.722,'F':.588,'J':.58,'V':.728,'X':.72,'Y':.713,'Z':.652,'j':.262,'q':.624,'x':.569,'z':.566,'ē':.591,'ī':.262,'ō':.609,'ū':.612,'Ā':.728,'Ē':.605,'Ī':.277,'Ū':.736,"'":.326,'/':.379,'0':.65}   # letter widths in Inter SemiBold
 CH={k:spots(k,sum(CW[ch] for ch in t)*Z) for k,t in NAMES}
 over=lambda b,c:not(b[2]+.3<c[0] or b[0]>c[2]+.3 or b[3]+.12<c[1] or b[1]>c[3]+.12)
 for _ in range(4):     # settle them against each other
@@ -260,7 +265,7 @@ for k,t in NAMES:
     if v[4] or v[5]>.6 or k not in hubs and v[6]<v[5]:print('name to look at:',t,'on a line' if v[4] else '',v[5],v[6])
 # route numbers: spread evenly along each route, as a set, on clear stretches (the lights under a number are left out). A long branch gets one of its own
 SP={c:[at(p,i*.2)[:2] for i in range(int(L(p)/.2)+1)] for c,(g,p) in paths.items()}
-SH={'CityLink':'City','InnerLink':'Inner','OuterLink':'Outer','TāmakiLink':'Tāmaki'};B=.72;PUT={}
+B=.72;PUT={}
 def tagspots(g,p,lo,hi):   # every spot a number could sit on this stretch: (how much it touches, how far along, x, y, box)
     t=SH.get(g,g);w=len(t)*B*.62+.44;h=B*1.36;T=L(p);o=[];fork=[z for c,(q,p2) in paths.items() if q==g for z in SP[c] if near(p,z)[0]>.2]     # where the route splits
     for i in range(max(8,int(lo/.25)),min(int(T/.25)-8,int(hi/.25))+1):
@@ -276,7 +281,7 @@ clash=lambda b,g:sum(not(b[2]+.2<c[4][0] or b[0]>c[4][2]+.2 or b[3]+.2<c[4][1] o
 ROUTE={}
 for g in groups:
     ps=sorted((p for q,p in paths.values() if q==g),key=L,reverse=True);main=ps[0];T=L(main);loop=d(main[0],main[-1])<1
-    n=2 if loop else max(1,min(4,round(T/17.5)));gp=T/n;sets=[]
+    n=globals().get('TAGN',{}).get(g) or 2 if loop or g in globals().get('TAGN',{}) else max(1,min(4,round(T/17.5)));gp=T/n;sets=[]
     c=tagspots(g,main,0,T);ref=[at(main,i*.4)[:2] for i in range(int(T/.4)+1)];br=[]
     for p in ps[1:]:      # stretches of the other paths that leave the main one
         run=[]
@@ -310,18 +315,19 @@ over=[(t[1],t[6]) for t in tags if t[6]>4.5];print('numbers touching another lin
 n0=len(lights);lights=[l for l in lights if not any(t[0]==l[2] and abs(l[0]-t[2])<t[4]/2+.22 and abs(l[1]-t[3])<t[5]/2+.22 for t in tags)]
 have={(l[2],l[3]) for l in lights};need={(groups.index(g),KI[k]) for c,g,s in var for k,_ in s};print('streets that lost their light:',[(groups[a],keys[b]) for a,b in need-have])
 mind=min(d(a[:2],b[:2]) for i,a in enumerate(lights) for b in lights[:i]);print('lights',len(lights),'under numbers',n0-len(lights),'closest',round(mind,2))
-NJ='../network.js';old=json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(NJ).read(),re.S)[1]);T={r['c']:r['t'] for r in old['V']}   # the timetable estimate is kept as it is
+NJ='../network.js' if AREA=='isthmus' else f'../areas/{AREA}.js';os.makedirs('../areas',exist_ok=True)
+T=TT if AREA!='isthmus' else {r['c']:r['t'] for r in json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(NJ).read(),re.S)[1])['V']}   # the isthmus's timetable estimate is kept as it is
 pc=lambda p:'M'+'L'.join(f'{round(x,3):g} {round(y,3):g}' for x,y in p)
 V=[]
 for r in R:
     s=[]
     for a,b in zip(r[3].split(),r[3].split()[1:]):
         k,o=edge(a,b);g=real(k,r[0]);s.append([KI[k],o,[[round(x),round(y)] for x,y in(g if o>0 else g[::-1])]])
-    q=r[3].split();V.append(dict(c=r[0],g=groups.index(r[1]),to=[q[-1],q[0]],s=s,t=T[r[0]]))
+    q=r[3].split();V.append(dict(c=r[0],**({'n':LABEL[r[0]]} if AREA!='isthmus' and r[0] in LABEL else {}),g=groups.index(r[1]),to=[q[-1],q[0]],s=s,t=T[r[0]]))
 xs=[q[0] for _,p in paths.values() for q in p];ys=[q[1] for _,p in paths.values() for q in p];print('extent',min(xs),max(xs),min(ys),max(ys))
-# places where a line passes over others that would otherwise hide it: route, service, from, to
-OVER=[('22','22N',(7.95,22.05),(6.25,23.42))];BR=[]
+BR=[]
 for g,c,a,b in OVER:
     p=paths[c][1];n=int(L(p)/.05);z=[at(p,i*.05)[:2] for i in range(n+1)];i,j=sorted(min(range(len(z)),key=lambda i:d(z[i],q)) for q in(a,b));BR.append([groups.index(g),pc(z[i:j+1])])
-D=json.dumps(dict(X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]])] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
+XT={} if AREA=='isthmus' else dict(W=VIEW,Q=TITLE,**({'A':ALIAS} if ALIAS else {}),**({'F':[groups.index(g) for g in SLIM]} if SLIM else {}))
+D=json.dumps(dict(**XT,X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]])] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
 open(NJ,'w').write("/* Lines, lights and timetable estimate, worked out by tools/build.py from Auckland Transport's route lines (20 Dec 2026) and timetables. G routes, P lines, X stretches that pass on top, T their ends, V services, L lights, B route numbers, N places, H interchanges */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)

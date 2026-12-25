@@ -3,7 +3,7 @@ import json,math,random
 from net import *
 ST=.42
 def ang(a,b):return round(math.degrees(math.atan2(b[1]-a[1],b[0]-a[0])))%360
-ORD=['CityLink','20','18','22','24','25','64','27','30','InnerLink','OuterLink','70','75','76','TāmakiLink','65','66','67','68','74']
+ORD=list(dict.fromkeys(r[1] for r in R)) if AREA!='isthmus' else ['CityLink','20','18','22','24','25','64','27','30','InnerLink','OuterLink','70','75','76','TāmakiLink','65','66','67','68','74']
 P={k:[p for i,p in enumerate(drawn(k)) if i==0 or p!=drawn(k)[i-1]] for k in E}
 var=[(r[0],r[1],[edge(a,b) for a,b in zip(r[3].split(),r[3].split()[1:])]) for r in R]
 on={k:sorted({g for _,g,s in var for e,_ in s if e==k},key=ORD.index) for k in E}
@@ -11,7 +11,6 @@ def head(k,o,end):   # heading when leaving (end=0) or arriving (end=1), travell
     p=P[k] if o>0 else P[k][::-1];return ang(p[-2],p[-1]) if end else ang(p[0],p[1])
 turn=lambda a,b:(b-a+180)%360-180     # + = right turn on screen (y down)
 steps={}                              # (group, e1,o1, e2,o2)
-LOOP='INN'                            # this one closes on itself
 for c,g,s in var:
     for (a,o),(b,q) in zip(s,s[1:]+(s[:1] if c==LOOP else [])):steps[(g,a,o,b,q)]=1;steps[(g,b,-q,a,-o)]=1
 steps=list(steps)
@@ -41,13 +40,14 @@ def cp(i):
     return 0 if t==0 or s*t>0 else 9
 def ck(k):
     q=0
-    if set(k.split('-')) in ({'BRI','CIV'},{'CIV','KRD'}):   # CityLink keeps west of the 18 on Queen St: it turns west at Waitematā
+    if AREA!='isthmus':pass
+    elif set(k.split('-')) in ({'BRI','CIV'},{'CIV','KRD'}):   # CityLink keeps west of the 18 on Queen St: it turns west at Waitematā
         a,b=P[k][0],P[k][-1];q=40 if (b[1]-a[1])*(lane[k]['CityLink']-lane[k]['18'])<0 else 0
-    if set(k.split('-'))=={'ONE','CHU'}:q=40 if (P[k][-1][0]-P[k][0][0])*(lane[k]['67']-lane[k]['74'])<0 else 0   # the 67 turns off south
+    if AREA=='isthmus' and set(k.split('-'))=={'ONE','CHU'}:q=40 if (P[k][-1][0]-P[k][0][0])*(lane[k]['67']-lane[k]['74'])<0 else 0   # the 67 turns off south
     v=sorted(lane[k].values());gap=sum(b-a-1 for a,b in zip(v,v[1:]));return q+gap*2.5+abs(sum(v)/len(v))*.7
 tot=lambda ks:sum(cs(i) for i in {i for k in ks for i in S_of[k]})+sum(cp(i) for i in {i for k in ks for i in P_of[k]})+sum(ck(k) for k in ks)
 import os,sys
-KS=list(E);best=None;KEEP=json.load(open('lane.json')) if os.path.exists('lane.json') and 'fresh' not in sys.argv else None   # starts from the picked lanes; `fresh` starts again
+KS=list(E);best=None;KEEP=json.load(open(LANES)) if os.path.exists(LANES) and 'fresh' not in sys.argv else None   # starts from the picked lanes; `fresh` starts again
 for run in range(6):
     if KEEP:lane={k:dict(v) for k,v in KEEP.items()}
     elif run:lane={k:{g:x for g,x in zip(v,random.sample(range(-3,4),len(v)))} for k,v in on.items()}
@@ -82,4 +82,4 @@ lane=best[1]
 jog=[(s[0],s[1],s[3],lane[s[1]][s[0]]*s[2],lane[s[3]][s[0]]*s[4]) for i,s in enumerate(steps) if cs(i)>=14]
 cr=[p[:3]+(p[4][0],p[5][0]) for i,p in enumerate(pairs) if cp(i)]
 print('sideways shifts',len(jog)//2,jog[::2][:20]);print('crossings',len(cr),cr[:30])
-json.dump(lane,open('lane.json','w'))
+json.dump(lane,open(LANES,'w'))

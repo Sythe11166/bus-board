@@ -1,14 +1,17 @@
 """The bus board with a pretend Auckland Transport: every route both ways lands on the right light with its arrow the right way, odd and other buses are left
 out, a refused key is forgotten, lost data turns the lights off and comes back, nothing is asked while hidden, no CSP or page errors, nothing
 wider than the screen. Must print `board ok`. SHOT=1 saves pictures to $OUT."""
-import asyncio,json,math,os,random,re,threading,time,functools,http.server as H
+import asyncio,json,math,os,random,re,subprocess,sys,threading,time,functools,http.server as H
 from playwright.async_api import async_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));OUT=os.environ.get('OUT','/tmp/bus-board-shots');os.makedirs(OUT,exist_ok=True)
-D=json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+'/network.js',encoding='utf8').read(),re.S)[1])
+AREA=os.environ.get('AREA','');AREAS=['central','rapid','north','west','south','waiheke']
+if not AREA:      # every part of the network, one after the other
+  sys.exit('board FAILED: '+', '.join(no) if (no:=[a for a in AREAS if print('=== '+a,flush=True) or subprocess.run([sys.executable,__file__],env={**os.environ,'AREA':a}).returncode]) else print('board ok'))
+D=json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+('/network.js' if AREA=='central' else f'/areas/{AREA}.js'),encoding='utf8').read(),re.S)[1])
 class Q(H.SimpleHTTPRequestHandler):
   def log_message(s,*a):pass
 srv=H.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=R));threading.Thread(target=srv.serve_forever,daemon=True).start()
-URL='http://127.0.0.1:%d/'%srv.server_port
+URL='http://127.0.0.1:%d/#%s'%(srv.server_port,AREA);CENTRAL=AREA=='central'
 K=111320*math.cos(math.radians(36.885));random.seed(3);bad=[]
 def check(n,ok,x=''):
   print(('  ok   ' if ok else '  BAD  ')+n,x)
@@ -22,6 +25,7 @@ def at(P,s):
 BUS=[]
 for r in D['V']:
   P=[q for s in r['s'] for q in s[2]]
+  if r.get('n') and r['c']!='94R':continue      # an extra pattern of a route, which the feed gives the same number
   for way in(0,1):
     for f in(.15,.35,.6,.8):BUS.append((r['c'],way,f,P if not way else P[::-1]))
 def ent(i,rt,x,y,b,ts=0,occ=1):
@@ -32,9 +36,9 @@ def feed(n=0,bearing=True):
   E=[]
   for i,(c,way,f,P) in enumerate(BUS):
     s=sum(math.dist(a,b) for a,b in zip(P,P[1:]))*f+n*90;x,y=at(P,s);X,Y=at(P,s+20)
-    E.append(ent(i,c+'-202',x+random.uniform(-8,8),y+random.uniform(-8,8),(math.degrees(math.atan2(X-x,Y-y))%360 or 1) if bearing else None))
-  x,y=next(n for n in D['N'] if n[6]=='NMK')[4:6]
-  return E+[ent('a','NX1-203',x,y,10),ent('b','25B-202',x+9000,y+9000,10),ent('c','30-202',x,y,180,ts=900),{'id':'d'},{'id':'e','vehicle':{'trip':None}},ent('f','<img src=x onerror=alert(1)>-1',x,y,10)]
+    E.append(ent(i,c.replace('94R','94')+'-202',x+random.uniform(-8,8),y+random.uniform(-8,8),(math.degrees(math.atan2(X-x,Y-y))%360 or 1) if bearing else None))
+  x,y=D['N'][0][4:6]
+  return E+[ent('a','ZZ1-203',x,y,10),ent('b',D['V'][0]['c']+'-202',x+90000,y+9000,10),ent('c',D['V'][0]['c']+'-202',x,y,180,ts=900),{'id':'d'},{'id':'e','vehicle':{'trip':None}},ent('f','<img src=x onerror=alert(1)>-1',x,y,10)]
 def drawing():   # the board itself: lights in step, clear of crossings and of each other, on their own line
   LN={};
   for i,d in D['P']:LN.setdefault(i,[]).append([tuple(map(float,q.split())) for q in d[1:].split('L')])
@@ -57,8 +61,8 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
       cross+=e<.35 or e<.47 and not same
       if same and e<.45 and abs((q[0]-z[0])*l[5]+(q[1]-z[1])*l[6])<.05 and not under(*q) and not any(m[2]==i and math.dist(m[:2],q)<.12 for m in L):alone+=1;where.append((D['G'][l[2]][0],D['G'][i][0],z))
   check('every light on its own line',not off,off);check('no light on a crossing',not cross,cross);check('lights in step across lines side by side',not alone,where[:4])
-  bad_=[(D['G'][i][0],x,y) for i,x,y in D['T'] if not any(m[2]==i and math.dist(m[:2],(x,y))<.02 for m in L) or any(j!=i and (e:=near(P,(x,y)))[0]<.41 for j,PP in LN.items() for P in PP)]
-  check('every line finishes with a light, clear of the others',len(D['T'])>=40 and not bad_,bad_[:4])
+  bad_=[(D['G'][i][0],x,y) for i,x,y in D['T'] if not any(m[2]==i and math.dist(m[:2],(x,y))<.02 for m in L) or not any(math.dist(m[:2],(x,y))<.02 for h_ in D['H'] for m in h_[1]) and any(j!=i and (e:=near(P,(x,y)))[0]<.41 for j,PP in LN.items() for P in PP)]
+  check('every line finishes with a light, clear of the others',len(D['T'])>=(40 if CENTRAL else 3) and not bad_,bad_[:4])
   # interchanges: every stop is on one of its own line's lights, and the shape is in one piece
   odd=[];
   for k,M,w,l in D['H']:
@@ -74,7 +78,7 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
       for a,c in zip(s,s[1:]):
         u,v=abs(a[0]-c[0]),abs(a[1]-c[1])
         if min(u,v,abs(u-v))>.03:odd.append((k,'link not straight or 45',a,c))
-  check('interchanges in one piece, on their own lights',len(D['H'])>=10 and not odd,odd[:4])
+  check('interchanges in one piece, on their own lights',len(D['H'])>=(10 if CENTRAL else 1) and not odd,odd[:4])
   check('lights never closer than the lines are',min(math.dist(a[:2],b[:2]) for k,a in enumerate(L) for b in L[:k])>.41)
 async def says(g,x):   # polled from here: the page's CSP refuses Playwright's own waiting
   for _ in range(100):
@@ -98,7 +102,7 @@ async def main():
       await g.route('**/api.at.govt.nz/**',api);await g.add_init_script(init);await g.goto(URL);return g
     peek="""()=>{const o=setTimeout;window.__soon=[];window.setTimeout=(f,ms,...a)=>{if(ms>=30000)__soon.push(f);return o(f,ms,...a)};const n=Date.now;window.__skip=0;Date.now=()=>n()+__skip}"""
     g=await page(1188,863,'('+peek+')()')
-    check('no key: timetable, nothing asked',S['asked']==0 and int(await g.inner_text('#n-all'))>50)
+    check('no key: timetable, nothing asked',S['asked']==0 and int(await g.inner_text('#n-all'))>(50 if CENTRAL else 0))
     await g.fill('#atkey','test-key');await g.click('#lgo');await says(g,'Live, updated')
     check('the key goes to Auckland Transport only',S['key']=='test-key' and 'test-key' not in g.url and await g.input_value('#atkey')=='')
     n=int(await g.inner_text('#n-all'));check('every bus on the board, others left out',n==len(BUS),f'{n} of {len(BUS)}')
@@ -118,7 +122,7 @@ async def main():
         u=T[max(0,min(len(T)-1,k+(-1 if way else 1)))][1]
         if ok and w[:2]==L[:2] and len(w[2])==1 and u is not L:arrows+=1;turned+=(u[0]-w[0])*(w[2][0][0]-w[0])+(u[1]-w[1])*(w[2][0][1]-w[1])>0
       await g.click(f'[data-g="{r}"]')
-    check('arrows point the way the bus is going',arrows>60 and turned>=arrows*.95,f'{turned} of {arrows}')
+    check('arrows point the way the bus is going',arrows>(60 if CENTRAL else 3) and turned>=arrows*.95,f'{turned} of {arrows}')
     check('no timetable controls while live',not await g.is_visible('#time') and not await g.is_visible('#play'))
     check('lights in the right place',right>=tot*.97,f'{right} of {tot}')
     # names, measured in the page: clear of every line, and each one's nearest line is one that stops there
@@ -134,7 +138,7 @@ async def main():
       if g_[i]<.14:on.append((nm,D['G'][i][0],round(g_[i],2)))
       if N[6] not in hubs and i not in N[7]:lost.append((nm,'is nearest the',D['G'][i][0]))
     check('no place name touches a line',len(box)==len(D['N']) and not on,on);check('every name is beside a line that stops there',not lost,lost)
-    if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/busboard_wide.png',full_page=True)
+    if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/'+AREA+'_wide.png',full_page=True)
     S['mode']='lost';await g.evaluate("__soon.at(-1)()");await says(g,'one before')
     check('one missed update keeps the buses',int(await g.inner_text('#n-all'))==n)
     await g.evaluate("__skip=200000;__soon.at(-1)()");await says(g,'lights are off')
@@ -145,14 +149,28 @@ async def main():
     check('no new timer while hidden',m==await g.evaluate('__soon.length') and S['asked']<=k+1)
     await g.evaluate("Object.defineProperty(document,'hidden',{get:()=>false,configurable:true})");await g.click('#lx');check('back to the timetable',await g.is_visible('#lgo') and 'estimate' in await g.inner_text('#lst'))
     await g.click('#lgo');await g.click('#lx');await g.click('#lgo');await says(g,'Live, updated');check('off and on again quickly',int(await g.inner_text('#n-all'))==n);await g.click('#lx')
-    S['mode']='none';await g.click('#lgo');await says(g,'no buses');check('no buses reporting is said',True)
+    S['mode']='none';await g.click('#lgo');await says(g,'nothing on');check('no buses reporting is said',True)
     S['mode']='no';await g.reload();await says(g,'did not accept')
     check('a refused key is forgotten',await g.evaluate("localStorage.getItem('busboard-at')")is None and await g.is_visible('#atkey'))
     # no compass in the feed: buses wait until they have moved
     S.update(mode='ok',bearing=False,n=0);g=await page(390,844,'('+peek+')()');await g.fill('#atkey','k');await g.click('#lgo');await says(g,'Connected')
     S['n']=1;await g.evaluate("__soon.at(-1)()");await says(g,'Live, updated');n=int(await g.inner_text('#n-all'));check('no compass: shown once they move',n>=len(BUS)*.9,n)
     check('nothing wider than a phone',await g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
-    if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/busboard_phone.png',full_page=True)
+    # the tabs
+    tb=await g.evaluate("[...document.querySelectorAll('#tabs a')].map(a=>[a.hash,a.getAttribute('aria-current'),a.offsetHeight>=44&&a.scrollWidth<=a.clientWidth+1])");nx=AREAS[(AREAS.index(AREA)+1)%len(AREAS)]
+    check('six tabs, this one marked, all big enough',len(tb)==6 and [t[0] for t in tb if t[1]]==['#'+AREA] and all(t[2] for t in tb),tb)
+    if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/'+AREA+'_phone.png',full_page=True)
+    q0=await g.evaluate('BUS_BOARD.G[0][0]+BUS_BOARD.V.length');await g.click(f'#tabs a[href="#{nx}"]');await g.wait_for_timeout(900);check('a tab opens its own board',await g.evaluate('BUS_BOARD.G[0][0]+BUS_BOARD.V.length')!=q0 and await g.evaluate("document.querySelectorAll('#board .rt').length")>0 and await g.evaluate("document.querySelector('#tabs [aria-current]').hash")=='#'+nx)
+    # the maps work together: the time and picks carry over, and a route on two maps is the same service on both
+    c=await b.new_context(viewport={'width':1188,'height':863});g=await c.new_page();await g.goto(URL.split('#')[0]+'#north');await g.click('#play');await g.click('[data-g="NX1"]');await g.evaluate("time.value=1000;time.dispatchEvent(new Event('input'))")
+    await g.click('#tabs a[href="#rapid"]');await g.wait_for_timeout(700);z=await g.evaluate("[document.querySelector('#clock').textContent,document.querySelector('[data-g=NX1]').getAttribute('aria-pressed'),document.querySelector('#play').textContent]");check('time, pause and picked route carry over between tabs',z==['4:40pm','true','Play'],z);await c.close()
+    M={a:json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+('/network.js' if a=='central' else f'/areas/{a}.js'),encoding='utf8').read(),re.S)[1]) for a in AREAS};U={};odd=[]
+    for a,d in M.items():
+      for v in d['V']:
+        if v['c']!='70':U.setdefault(v['c'],[]).append((d['G'][v['g']],v['t'],math.dist(v['s'][0][2][0],v['s'][-1][2][-1])))     # the 70 is shown in three different parts
+    for k,o in U.items():
+      if any(q[0]!=o[0][0] or q[1]!=o[0][1] or abs(q[2]-o[0][2])>200 for q in o):odd.append(k)
+    check('a route on two maps has the same name, colour, times and ends',not odd and sum(len(o)>1 for o in U.values())>=5,odd)
     er[:]=[e for e in er if e];check('no page or CSP errors',not er,er[:3]);await b.close()
-  print('board ok' if not bad else 'board FAILED '+', '.join(bad))
+  print(AREA+' ok' if not bad else AREA+' FAILED '+', '.join(bad));sys.exit(bool(bad))
 asyncio.run(main())

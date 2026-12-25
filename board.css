@@ -18,6 +18,9 @@ header p{margin:4px 0 0;color:var(--soft)}
 #clock{font-size:clamp(34px,6vw,56px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
 #clock small{font-size:.42em;font-weight:600;margin-left:.2em}
 
+#tabs{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+#tabs a{flex:0 1 auto;justify-content:center;min-height:46px;display:flex;align-items:center;padding:4px 18px;border:2px solid #ffffff59;border-radius:10px;background:var(--deep);color:#fff;font-weight:600;text-decoration:none}
+#tabs a:hover{border-color:#fff}#tabs a[aria-current]{background:#fff;color:#073b42;border-color:#fff}
 .wrap{position:relative}
 #pan{overflow:auto;border-radius:14px;background:#101316;box-shadow:0 18px 40px #0006;overscroll-behavior-x:contain}
 #board{display:block;width:100%;height:auto;touch-action:pan-x pan-y}
@@ -29,6 +32,7 @@ header p{margin:4px 0 0;color:var(--soft)}
 .rt path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .gap{stroke:#101316;stroke-width:.46;stroke-linecap:butt!important}   /* a clean gap where one line passes over another */
 .ln{stroke:color-mix(in srgb,var(--c) 80%,#101316);stroke-width:.24}
+.rt .slim{stroke:color-mix(in srgb,var(--c) 45%,#fff);stroke-width:.07}.some .rt:not(.on) .slim{display:none}
 .end{fill:color-mix(in srgb,var(--c) 80%,#101316)}   /* the round end where a line finishes */
 .off{fill:#101316}
 .disc{fill:var(--c)}.core,.two,.arr{fill:#fff}.rim{fill:#000}   /* a bus: its route's colour round white; a white ring for two or more */
@@ -41,7 +45,7 @@ header p{margin:4px 0 0;color:var(--soft)}
 .zoom button:first-child{border-radius:10px 0 0 10px}.zoom button:last-child{border-radius:0 10px 10px 0;margin-left:-2px}
 #say{min-height:3em;margin:0;color:var(--soft)}#say b{color:#fff}
 
-#routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin-bottom:18px}
+#routes{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(112px,7.8em),1fr));gap:8px;margin-bottom:18px}
 #routes button{min-height:46px;padding:4px 10px;border:2px solid transparent;border-radius:10px;background:var(--deep);display:flex;align-items:center;gap:8px;font-weight:800;text-align:left}
 #routes button::before{content:"";flex:none;width:14px;height:14px;border-radius:50%;background:var(--c)}
 #routes span{margin-left:auto;font-weight:400;color:var(--soft);font-variant-numeric:tabular-nums}
@@ -65,3 +69,4 @@ header p{margin:4px 0 0;color:var(--soft)}
 .spec div{border-top:2px solid #ffffff40;padding:10px 0 14px}.spec dt{font-weight:800}.spec dd{margin:2px 0 0;color:var(--soft)}
 .lv #hist,.lv #time,.lv .hrs,.lv .bar{display:none}   /* the day controls belong to the timetable view */
 @media(max-width:600px){#routes{display:flex;flex-wrap:wrap}#routes button{flex:1 1 6em}#routes .wide{flex-basis:9.4em}#routes #all{flex-basis:12em}#routes button:last-child{flex-grow:1}}
+@media(max-width:560px){#tabs a{flex:1 1 max(30%,5.6em);padding:4px 8px;text-align:center;line-height:1.2}}
