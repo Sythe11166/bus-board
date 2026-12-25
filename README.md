@@ -26,6 +26,7 @@ Never put a key in this repo: it is public.
 4. Every line finishes in a round end holding a light, clear of other lines.
 5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and softly bent links join the rest into one interchange. A dot turns solid black while a bus is at it, and bigger for two or more.
 6. A place name sits beside a line that stops there, and touches nothing.
+7. Route labels are spread evenly along their route, about as far apart as the 22's, never over a corner, a fork or another line.
 
 ## Changing a route
 Edit `tools/net.py`, then from `tools/`: `python3 lay.py`, `python3 build.py`, `python3 check_routes.py`, and `python3 ../tests/board_test.py`. Look at the picture too.

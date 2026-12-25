@@ -1,5 +1,5 @@
 # Draws the lines (parallel, true round corners), places the lights, names and route numbers, and writes busboard/network.js.
-import json,math,re
+import itertools,json,math,re
 from net import *
 ST=.42;PITCH=.8;R0=1.15
 lane=json.load(open('lane.json'));keys=list(E);KI={k:i for i,k in enumerate(keys)}
@@ -261,35 +261,55 @@ lab=[[k,t,round(where[k][1],2),round(where[k][2]+.28,2),'middle'] for k,t in NAM
 for k,t in NAMES:
     v=where[k]
     if v[4] or v[5]>.6 or k not in hubs and v[6]<v[5]:print('name to look at:',t,'on a line' if v[4] else '',v[5],v[6])
-# route numbers: past the ends of the line, then on clear stretches (the lights under a number are left out)
+# route numbers: spread evenly along each route, as a set, on clear stretches (the lights under a number are left out). A long branch gets one of its own
 SP={c:[at(p,i*.2)[:2] for i in range(int(L(p)/.2)+1)] for c,(g,p) in paths.items()}
-SH={'CityLink':'City','InnerLink':'Inner','OuterLink':'Outer','TāmakiLink':'Tāmaki'};B=.72;tags=[]
-free=lambda b:all(b[2]<c[0] or b[0]>c[2] or b[3]<c[1] or b[1]>c[3] for c in boxes)
+SH={'CityLink':'City','InnerLink':'Inner','OuterLink':'Outer','TāmakiLink':'Tāmaki'};B=.72;PUT={}
+def tagspots(g,p,lo,hi):   # every spot a number could sit on this stretch: (how much it touches, how far along, x, y, box)
+    t=SH.get(g,g);w=len(t)*B*.62+.44;h=B*1.36;T=L(p);o=[];fork=[z for c,(q,p2) in paths.items() if q==g for z in SP[c] if near(p,z)[0]>.2]     # where the route splits
+    for i in range(max(8,int(lo/.25)),min(int(T/.25)-8,int(hi/.25))+1):
+        x0,y0,hx,hy=at(p,i*.25)
+        if min(hx*q[2]+hy*q[3] for q in(at(p,max(0,i*.25-1)),at(p,min(T,i*.25+1))))<.99:continue     # never over a corner, it would look like the line stops
+        for side in(0,1,-1):          # on the line, or beside it and touching it
+            j=side*(abs(hy)*w/2+abs(hx)*h/2);x,y=x0-hy*j,y0+hx*j;b=(x-w/2,y-h/2,x+w/2,y+h/2)
+            if not all(b[2]<c[0] or b[0]>c[2] or b[3]+.12<c[1] or b[1]-.12>c[3] for c in boxes):continue
+            o.append((sum(b[0]-.14<z[0]<b[2]+.14 and b[1]-.14<z[1]<b[3]+.14 for z in OTH[g]+fork)*2+(2.5 if side else 0),i*.25,x,y,b))
+    return o
+OTH={g:[(k[1]+x,k[2]+y) for k in CAPS for x in(-.2,0,.2) for y in(-.2,0,.2) for _ in range(9)]+[z for z in rims for _ in range(9)]+[q for c2,(q2,p2) in paths.items() if q2!=g for q in SP[c2]] for g in groups}
+clash=lambda b,g:sum(not(b[2]+.2<c[4][0] or b[0]>c[4][2]+.2 or b[3]+.2<c[4][1] or b[1]>c[4][3]+.2) for q,v in PUT.items() if q!=g for c in v)
+ROUTE={}
 for g in groups:
-    t=SH.get(g,g);w=len(t)*B*.62+.44;h=B*1.36;mine=[]
-    ends=[]
-    for c,(q,p) in paths.items():
-        if q==g and c!='INN':
-            for a,b in((p[0],p[1]),(p[-1],p[-2])):
-                if not any(d(a,e[0])<1 for e in ends):ends.append((a,b))
-    cand=[];oth=[(k[1]+x,k[2]+y) for k in CAPS for x in(-.2,0,.2) for y in(-.2,0,.2) for _ in range(9)]+[z for z in rims for _ in range(9)]+[q for c2,(q2,p2) in paths.items() if q2!=g for q in SP[c2]]
-    for c,(q,p) in paths.items():
-        if q!=g:continue
-        T=L(p)
-        for i in range(8,int(T/.25)-8):
-            x0,y0,hx,hy=at(p,i*.25)
-            if min(hx*q[2]+hy*q[3] for q in(at(p,max(0,i*.25-1)),at(p,min(T,i*.25+1))))<.99:continue     # never over a corner, it would look like the line stops
-            for side in (0,1,-1):          # on the line, or beside it and touching it
-                k=side*(abs(hy)*w/2+abs(hx)*h/2);x,y=x0-hy*k,y0+hx*k;b=(x-w/2,y-h/2,x+w/2,y+h/2)
-                n=sum(b[0]-.14<z[0]<b[2]+.14 and b[1]-.14<z[1]<b[3]+.14 for z in oth);cand.append((n+(2.5 if side else 0),0,x,y,b))
-    want=2 if min(L(p) for q,p in paths.values() if q==g)<26 else 3
-    for _ in range(want):
-        c=[z for z in cand if free(z[4]) and all(d(z[2:4],m)>7 for m in mine)]
-        if not c:break
-        ctr=lambda z:min([d(z[2:4],m) for m in mine] or [12]);z=min(c,key=lambda z:(z[0]-min(ctr(z),14)*.12));
-        if z[0]>6 and mine:break
-        mine.append(z[2:4]);boxes.append((z[4][0]-.2,z[4][1]-.2,z[4][2]+.2,z[4][3]+.2));tags.append([groups.index(g),t,round(z[2],2),round(z[3],2),round(w,2),round(h,2),z[0]])
-over=[(t[1],t[6]) for t in tags if t[6]>2.5];print('numbers touching another line:',over)
+    ps=sorted((p for q,p in paths.values() if q==g),key=L,reverse=True);main=ps[0];T=L(main);loop=d(main[0],main[-1])<1
+    n=2 if loop else max(1,min(4,round(T/17.5)));gp=T/n;sets=[]
+    c=tagspots(g,main,0,T);ref=[at(main,i*.4)[:2] for i in range(int(T/.4)+1)];br=[]
+    for p in ps[1:]:      # stretches of the other paths that leave the main one
+        run=[]
+        for i in range(int(L(p)/.4)+2):
+            z=at(p,min(i*.4,L(p)))[:2]
+            if i*.4<=L(p) and min(d(z,r) for r in ref)>1:run.append(i*.4)
+            else:
+                if run and run[-1]-run[0]>7:br.append((run[-1]-run[0],tagspots(g,p,run[0],run[-1]),(run[0]+run[-1])/2))
+                run=[]
+        ref+=[at(p,i*.4)[:2] for i in range(int(L(p)/.4)+1)]
+    ROUTE[g]=(T,loop,n,gp,c,br)
+def place(g):
+    T,loop,n,gp,c,br=ROUTE[g];best=None
+    for off in([0,.25,.5,.75] if loop else [0]):
+        P=[sorted(((z[0]+30*clash(z[4],g)+8*((z[1]-(a+.5+off)%n*gp)/gp)**2,z) for z in c),key=lambda v:v[0])[:22] for a in range(n)]
+        for q in itertools.product(*P):
+            s_=sorted(z[1] for _,z in q);G=[b-a for a,b in zip(s_,s_[1:])]+([T-s_[-1]+s_[0]] if loop else []);m_=gp
+            if G and min(G)<4:continue
+            v=sum(y for y,_ in q)+60*sum((x/m_-1)**2 for x in G)
+            if best is None or v<best[0]:best=(v,[z for _,z in q],[round(x,1) for x in G])
+    o=best[1]
+    for l_,k_,mid in br:
+        k_=[z for z in k_ if all(d(z[2:4],y[2:4])>4 for y in o)]
+        if k_:o=o+[min(k_,key=lambda z:z[0]+30*clash(z[4],g)+30*((z[1]-mid)/l_)**2)]
+    PUT[g]=o;return best[2]
+for _ in range(3):GAPS={g:place(g) for g in sorted(groups,key=lambda g:-len(SH.get(g,g)))}
+print('gaps between numbers:',{SH.get(g,g):(round(ROUTE[g][0],1),v) for g,v in GAPS.items()})
+assert all(max(v)<1.45*min(v) for v in GAPS.values() if v),'numbers bunched up'
+tags=[[groups.index(g),SH.get(g,g),round(z[2],2),round(z[3],2),round(z[4][2]-z[4][0],2),round(z[4][3]-z[4][1],2),z[0]] for g in groups for z in PUT[g]]
+over=[(t[1],t[6]) for t in tags if t[6]>4.5];print('numbers touching another line:',over)
 n0=len(lights);lights=[l for l in lights if not any(t[0]==l[2] and abs(l[0]-t[2])<t[4]/2+.22 and abs(l[1]-t[3])<t[5]/2+.22 for t in tags)]
 have={(l[2],l[3]) for l in lights};need={(groups.index(g),KI[k]) for c,g,s in var for k,_ in s};print('streets that lost their light:',[(groups[a],keys[b]) for a,b in need-have])
 mind=min(d(a[:2],b[:2]) for i,a in enumerate(lights) for b in lights[:i]);print('lights',len(lights),'under numbers',n0-len(lights),'closest',round(mind,2))
