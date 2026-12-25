@@ -18,8 +18,9 @@ const T=(x,y,s,a='start',z=.86,p=svg)=>{const e=el('text',{x,y,'font-size':z,'te
 T(-10.6,1.2,'Auckland isthmus',undefined,1.7);T(-10.6,2.7,'Frequent buses',undefined,1.15);
 const LG=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
 const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
-/* interchanges: white shapes first, then the same shapes a little smaller in the board's colour, then each line's own stop */
-const HS=[];for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:t},HB);if(w)el('path',{class:c+' stop',d:w},HB);for(const[x,y]of m)el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB)}
+/* interchanges: the shapes in the board's colour, the same a little smaller in white, then each line's own stop */
+const HS=[],HUBL=new Set(D.H.flatMap(h=>h[1].map(m=>m[0]+' '+m[1])));   /* a white ring would vanish on white, so there it is dark */
+for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:t},HB);if(w)el('path',{class:c+' stop',d:w},HB);for(const[x,y]of m)el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB)}
   for(const[x,y,i]of m){const g=el('g',{class:'at',style:'--c:'+GR[i][1]},HB);el('circle',{cx:x,cy:y,r:.2,class:'end'},g);el('circle',{cx:x,cy:y,r:.075,class:'off'},g);HS.push([i,g])}}
 const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h*.3,fill:GR[i][1]},g);T(x,y+.26,s,'middle',.72,g);return[i,g]});
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
@@ -32,7 +33,7 @@ const nowMin=()=>{const p=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auc
 const lit=new Map();
 /* a lit light: white with its route's colour round it, a white ring for two or more buses, arrows when its route is picked out */
 function lamp([x,y,i,,,hx,hy],q){const c=GR[i][1],big=only.size>0,R=big?.34:.19,g=el('g',{class:'bus'},O);
-  if(q[0]>1)el('circle',{cx:x,cy:y,r:R+.09,fill:'#fff'},g);
+  if(q[0]>1)el('circle',{cx:x,cy:y,r:R+.09,fill:!big&&HUBL.has(x+' '+y)?'#101316':'#fff'},g);
   if(big)for(const[bit,k]of[[1,1],[2,-1]])if(q[1]&bit){const a=hx*k,b=hy*k,m=R+(q[0]>1?.09:0),P=(f,s)=>`${(x+a*f-b*s).toFixed(2)} ${(y+b*f+a*s).toFixed(2)}`;el('path',{class:'arr',d:`M${P(m+.42,0)}L${P(m-.02,.3)}L${P(m-.02,-.3)}Z`,fill:'#fff'},g)}
   el('circle',{cx:x,cy:y,r:R,fill:c},g);el('circle',{cx:x,cy:y,r:R*.58,fill:'#fff'},g);return g}
 function draw(){

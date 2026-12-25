@@ -23,9 +23,10 @@ header p{margin:4px 0 0;color:var(--soft)}
 #board{display:block;width:100%;height:auto;touch-action:pan-x pan-y}
 #board text{font-family:"Inter","Segoe UI",sans-serif;fill:#f2f2ee;font-weight:600;paint-order:stroke;stroke:#101316;stroke-width:.16;stroke-linejoin:round;pointer-events:none}
 .edge,.in{fill:none;stroke-linecap:round;stroke-linejoin:round}
-.edge{stroke:#f4f7f8}.edge.stop{stroke-width:.7}.edge.link{stroke-width:.36}
-.in{stroke:#101316}.in.stop{stroke-width:.54}.in.link{stroke-width:.2}
-.some .edge{stroke:#6d7880}.some .at:not(.on) .end{fill:#2b3136}.some .at.on .end{fill:var(--c)}
+.edge{stroke:#101316}.edge.stop{stroke-width:.82}.edge.link{stroke-width:.44}   /* a dark edge keeps the white shape clear of the lines */
+.in{stroke:#f4f7f8}.in.stop{stroke-width:.66}.in.link{stroke-width:.28}
+.at .end{stroke:#101316;stroke-width:.035}
+.some .in{stroke:#4d585f}.some .at:not(.on) .end{fill:#2b3136}.some .at.on .end{fill:var(--c)}
 .rt path{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .gap{stroke:#101316;stroke-width:.46;stroke-linecap:butt!important}   /* a clean gap where one line passes over another */
 .ln{stroke:color-mix(in srgb,var(--c) 80%,#101316);stroke-width:.24}
