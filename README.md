@@ -16,6 +16,7 @@ Six parts, one tab each: Rapid transit (`#rapid`, laid out like Auckland Transpo
 | `index.html`, `board.css`, `board.js` | The page. Its security policy lets it talk to itself and `api.at.govt.nz` only |
 | `start.js` | The tabs: picks the part of the network and loads its map file |
 | `areas/*.js` | The same as `network.js` for the other parts. Made by `AREA=north python3 build.py` in `tools/`, don't edit by hand |
+| `days.js` | Weekday, Saturday, Sunday or public holiday, and the weekend estimate. `MATARIKI` needs new dates after 2038 |
 | `network.js` | Central's lines, lights, names and the timetable estimate. Made by `tools/build.py`, don't edit it by hand |
 | `tools/isthmus.py` | Central's streets, routes, layout and interchanges |
 | `tools/rapid.py`, `north.py`, `west.py`, `south.py`, `waiheke.py` | The other parts: places, streets, services, colours, and `PIN` = where each line's stop sits at an interchange. `areakit.py` turns them into streets and trips, from Auckland Transport's lines in `official_areas.py` |

@@ -3,10 +3,10 @@
 const D=BUS_BOARD;
 const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',svg=$('board'),hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let t=450,speed=30,playing=!calm,only=new Set(),live=null,sel=null,zoom=innerWidth<760?AREA[4]:1,buses=[];
+let t=450,speed=1,playing=true,follow=true,kind=0,hol='',today='',shown='',xmas=false,only=new Set(),live=null,sel=null,zoom=innerWidth<760?AREA[4]:1,buses=[];
 /* the time, speed and picked routes carry over from tab to tab */
-try{const k=JSON.parse(sessionStorage.getItem('busboard-view'));if(k&&k.t>=300&&k.t<=1470&&[1,30,120].includes(k.speed)){t=k.t;speed=k.speed;playing=!!k.playing;only=new Set((k.only||[]).filter(g=>D.G.some(q=>q[0]===g)))}}catch{}
-addEventListener('pagehide',()=>{try{sessionStorage.setItem('busboard-view',JSON.stringify({t,speed,playing,only:[...only]}))}catch{}});
+try{const k=JSON.parse(sessionStorage.getItem('busboard-view'));if(k){if(k.follow===false&&k.t>=300&&k.t<=1470&&[1,30,120].includes(k.speed)&&[0,1,2].includes(k.kind)){follow=false;t=k.t;speed=k.speed;playing=!!k.playing;kind=k.kind}only=new Set((k.only||[]).filter(g=>D.G.some(q=>q[0]===g)))}}catch{}
+addEventListener('pagehide',()=>{try{sessionStorage.setItem('busboard-view',JSON.stringify({t,speed,playing,follow,kind,only:[...only]}))}catch{}});
 const el=(n,a,p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 /* services: real road length, then the streets each runs along in order, then its route's lights in order */
 const GR=D.G,VB=D.W||[-13,-2,68,42],[Q1,Q2]=D.Q||['Auckland isthmus','Frequent buses'];
@@ -30,7 +30,10 @@ const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
 /* timetable */
 function progress(q,m){const x=m-q[0];if(x<0||x>q[1])return null;if(!q[2])return x/q[1];for(let i=1;i<q[2].length;i++)if(x<=q[2][i][0]){const a=q[2][i-1],b=q[2][i];return a[1]+(x-a[0])/(b[0]-a[0]||1)*(b[1]-a[1])}return 1}
-function sched(m){const o=[];for(const r of D.V)r.t.forEach((T,way)=>{for(const q of T){if(q[0]>m)break;const f=progress(q,m);if(f!=null)o.push({r,way,s:(way?1-f:f)*r.len,end:q[0]+q[1]})}});return o}
+/* each service's trips for the kind of day being shown, worked out once */
+const TRAINS=['E-W','S-C','O-W'],DAYS=new Map();
+function trips(r){if(!kind)return r.t;const g=xmas&&TRAINS.includes(r.g)?30:0,k=kind+' '+g;if(!DAYS.has(r))DAYS.set(r,{});return DAYS.get(r)[k]=DAYS.get(r)[k]||r.t.map((T,w)=>weekend(T,kind,g,r.g==='O-W'?Math.min(...D.V.filter(v=>v.g===r.g).map(v=>v.t[w][0][0])):undefined))}
+function sched(m){const o=[];for(const r of D.V)trips(r).forEach((T,way)=>{for(const q of T){if(q[0]>m)break;const f=progress(q,m);if(f!=null)o.push({r,way,s:(way?1-f:f)*r.len,end:q[0]+q[1]})}});return o}
 const fmt=m=>{m=Math.floor(m)%1440;const h=Math.floor(m/60);return[(h%12||12)+':'+String(m%60).padStart(2,'0'),h<12?'am':'pm']};
 const nowMin=()=>{const p=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+p.find(x=>x.type===k).value,m=g('hour')*60+g('minute')+g('second')/60;return m<180?m+1440:m};
 const lit=new Map();
@@ -50,7 +53,7 @@ function draw(){
   for(const[g]of GR)$('n-'+g).textContent=cnt[g]||0;
   $('n-all').textContent=buses.length;
   const[a,z]=fmt(live?nowMin():t);$('clock').innerHTML=a+'<small>'+z+'</small>';
-  if(!live){if(document.activeElement!==$('time')||playing)$('time').value=t;const q=Math.floor((t-300)/15);bars.forEach((e,i)=>e.classList.toggle('on',i===q))}
+  if(!live){if(document.activeElement!==$('time')||playing)$('time').value=t;$('nil').hidden=!(follow&&!buses.length);const q=Math.floor((t-300)/15);bars.forEach((e,i)=>e.classList.toggle('on',i===q))}
   if(sel!=null)tell()}
 let said='';
 function where(b){const g=b.r.S.find(g=>b.s<=g.s+g.n)||b.r.S.at(-1);let i=1;while(i<g.p.length-1&&g.C[i]<b.s-g.s)i++;const p=g.p[i];return D.N.reduce((m,n)=>Math.hypot(n[4]-p[0],n[5]-p[1])<Math.hypot(m[4]-p[0],m[5]-p[1])?n:m)[0]}
@@ -64,15 +67,20 @@ function pick(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute(
   for(const[,o]of lit)o.g.remove();lit.clear();sel=null;draw()}
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='all')only.clear();else only.has(b.dataset.g)?only.delete(b.dataset.g):only.add(b.dataset.g);pick()};
 /* day chart and controls */
-const cn=[];for(let m=300;m<1470;m+=15)cn.push(sched(m+7).length);const top=Math.max(...cn);$('hist').innerHTML=cn.map(v=>`<i style="height:${Math.max(3,v/top*100)}%"></i>`).join('');const bars=[...$('hist').children];
-function ui(){document.body.classList.toggle('lv',!!live);$('play').textContent=playing?'Pause':'Play';document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===speed));$('mode').textContent=live?live.msg:'Estimated from the weekday timetable';for(const i of['play','time','now'])$(i).disabled=!!live}
-$('play').onclick=()=>{playing=!playing;ui()};$('time').oninput=e=>{t=+e.target.value;draw()};
-document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;playing=true;ui()});
-$('now').onclick=()=>{t=Math.max(300,Math.min(1470,nowMin()));speed=1;playing=true;ui();draw()};
+let bars=[],top=0;function chart(){shown=today;const cn=[];for(let m=300;m<1470;m+=15)cn.push(sched(m+7).length);if(!top){const k=kind;kind=0;for(let m=300;m<1470;m+=15)top=Math.max(top,sched(m+7).length);kind=k}$('hist').innerHTML=cn.map(v=>`<i style="height:${Math.max(3,Math.min(100,v/top*100))}%"></i>`).join('');bars=[...$('hist').children]}
+const DN=()=>{const n=['weekday','Saturday','Sunday'][kind];return follow?(hol?`Right now. It's ${hol}, so this uses the ${n} estimate`:`Right now, using the ${n} estimate`):`Replaying a ${n}, estimated`};
+function ui(){document.body.classList.toggle('lv',!!live);$('play').textContent=follow?'Replay the day':playing?'Pause':'Play';$('now').textContent=follow?'Showing now':'Back to now';$('now').setAttribute('aria-pressed',follow);document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===kind));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',!follow&&+b.dataset.s===speed));$('mode').textContent=live?live.msg:DN();for(const i of['play','time','now'])$(i).disabled=!!live}
+/* follow = the board keeps real time. Moving the slider, picking a speed or another day leaves it; "Now" comes back */
+$('play').onclick=()=>{if(follow){follow=false;t=300;speed=30;playing=true}else playing=!playing;ui();draw()};
+$('time').oninput=e=>{if(follow){follow=false;playing=false}t=+e.target.value;ui();draw()};
+document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(follow){follow=false;t=Math.max(300,Math.min(1470,t))}speed=+b.dataset.s;playing=true;ui()});
+document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(follow&&+b.dataset.d!==kind){follow=false;playing=false;t=Math.max(300,Math.min(1470,t))}kind=+b.dataset.d;chart();ui();draw()});
+const goNow=()=>{follow=true;speed=1;playing=true;const k=dayKind(today=dayOf(Date.now()));xmas=today.endsWith('12-25');if(kind!==k.k||shown!==today)kind=k.k,chart();hol=k.h;t=nowMin()};
+$('now').onclick=()=>{goNow();ui();draw()};
 function size(z,cx,cy){const p=$('pan'),x=cx??(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=cy??(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(6,z));svg.style.width=zoom*100+'%';p.style.maxHeight=zoom>1?Math.max(p.clientWidth*VB[3]/VB[2],Math.min(innerHeight*.62,560))+'px':'none';p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2;$('zo').disabled=zoom<=1;$('zi').disabled=zoom>=6}
 $('zi').onclick=()=>size(zoom*1.5);$('zo').onclick=()=>size(zoom/1.5<1.2?1:zoom/1.5);
 let last=performance.now(),acc=0;
-(function loop(n){const dt=Math.min(1000,n-last);last=n;acc+=dt;if(playing&&!live){t+=dt/60000*speed;if(t>1470)t=300}if(acc>200){acc=0;if(playing||live)draw()}requestAnimationFrame(loop)})(last);
+(function loop(n){const dt=Math.min(1000,n-last);last=n;acc+=dt;if(follow&&!live){const d=dayOf(Date.now());if(d!==today){goNow();ui()}t=nowMin()}else if(playing&&!live){t+=dt/60000*speed;if(t>1470)t=300}if(acc>200){acc=0;if(playing||live)draw()}requestAnimationFrame(loop)})(last);
 /* live buses from Auckland Transport. The key is typed here once and stays in this browser's storage */
 const KEY='busboard-at',KX=111320*Math.cos(36.885*Math.PI/180),GAP=30,DARK=120000,prev=new Map();let timer,lastOk=0,wait=GAP,busy=false;
 const kept=()=>{try{return localStorage.getItem(KEY)||''}catch{return''}};let key=kept();
@@ -111,5 +119,5 @@ document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden){if(
 function stop(){live=null;clearTimeout(timer);$('lx').hidden=true;$('lf').hidden=false;$('atkey').hidden=!!key;say(key?'Showing the timetable estimate.':'To see real buses and trains, paste your Auckland Transport key. It stays in this browser.');ui();draw()}
 function go(){lastOk=Date.now();wait=GAP;live={buses:[],msg:'Connecting'};$('lx').hidden=false;$('lf').hidden=true;$('atkey').value='';sel=null;clearTimeout(timer);say('Connecting to Auckland Transport.');ui();draw();poll()}
 $('lf').onsubmit=e=>{e.preventDefault();const k=$('atkey').value.trim();if(k){key=k;try{localStorage.setItem(KEY,k)}catch{}}if(key)go();else say('Paste your key first.')};$('lx').onclick=stop;
-ui();pick();key?go():stop();size(zoom,AREA[2],AREA[3]);requestAnimationFrame(()=>size(zoom,AREA[2],AREA[3]));
+if(follow)goNow();else chart();ui();pick();key?go():stop();size(zoom,AREA[2],AREA[3]);requestAnimationFrame(()=>size(zoom,AREA[2],AREA[3]));
 }

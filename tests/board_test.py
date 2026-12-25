@@ -101,8 +101,17 @@ async def main():
       c=await b.new_context(viewport={'width':w,'height':h},service_workers='block');g=await c.new_page();g.on('pageerror',lambda e:None if 'due to access control checks' in str(e) else er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'Content Security' in m.text else None)
       await g.route('**/api.at.govt.nz/**',api);await g.add_init_script(init);await g.goto(URL);return g
     peek="""()=>{const o=setTimeout;window.__soon=[];window.setTimeout=(f,ms,...a)=>{if(ms>=30000)__soon.push(f);return o(f,ms,...a)};const n=Date.now;window.__skip=0;Date.now=()=>n()+__skip}"""
+    CLOCK="(()=>{const R=Date;window.__set=s=>{const d=R.parse(s)-R.now();window.Date=class extends R{constructor(...a){a.length?super(...a):super(R.now()+d)}static now(){return R.now()+d}}};__set('%s')})()"
+    g=await page(1188,863,CLOCK%'2026-12-08T19:30:00Z');z=await g.evaluate("[clock.textContent,mode.textContent,play.textContent,+document.getElementById('n-all').textContent]")
+    check('opens on the present: a Wednesday morning',z[0]=='8:30am' and 'weekday' in z[1] and z[2]=='Replay the day' and z[3]>(50 if CENTRAL else 1),z);wk=z[3]
+    await g.click('[data-d="2"]');u=await g.evaluate("[mode.textContent,play.textContent,+document.getElementById('n-all').textContent]");check('Sunday can be looked at, with fewer or as many buses',u[0]=='Replaying a Sunday, estimated' and 0<u[2]<=wk,u)
+    await g.click('#now');check('and back to now',await g.evaluate('mode.textContent')==z[1])
+    await g.click('#play');await g.wait_for_timeout(700);check('replay starts at 5am and moves',(await g.inner_text('#clock')).replace('\n','').startswith('5:') and await g.inner_text('#play')=='Pause');await g.context.close()
+    for when,want in(('2026-12-25T01:00:00Z',"It's Christmas Day"),('2026-12-26T21:00:00Z','Sunday'),('2027-01-08T23:00:00Z','Saturday'),('2027-02-07T22:00:00Z',"It's Waitangi Day")):
+      g=await page(1188,863,CLOCK%when);z=await g.inner_text('#mode');n=int(await g.inner_text('#n-all'));check('knows the day: '+want,want in z and n>0,(z,n));await g.context.close()
+    g=await page(1188,863,CLOCK%'2026-12-08T15:20:00Z');check('4:20am: nothing running, and it says so',await g.is_visible('#nil') and await g.inner_text('#n-all')=='0');await g.evaluate("__set('2026-12-11T13:59:59Z')");await g.wait_for_timeout(300);a=await g.inner_text('#mode');await g.wait_for_timeout(2600);z=await g.inner_text('#mode');check('left open, it changes to the new day at 3am','weekday' in a and 'Saturday' in z,(a,z));await g.context.close()
     g=await page(1188,863,'('+peek+')()')
-    check('no key: timetable, nothing asked',S['asked']==0 and int(await g.inner_text('#n-all'))>(50 if CENTRAL else 0))
+    check('no key: timetable, nothing asked',S['asked']==0)
     await g.fill('#atkey','test-key');await g.click('#lgo');await says(g,'Live, updated')
     check('the key goes to Auckland Transport only',S['key']=='test-key' and 'test-key' not in g.url and await g.input_value('#atkey')=='')
     n=int(await g.inner_text('#n-all'));check('every bus on the board, others left out',n==len(BUS),f'{n} of {len(BUS)}')
@@ -162,7 +171,7 @@ async def main():
     if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/'+AREA+'_phone.png',full_page=True)
     q0=await g.evaluate('BUS_BOARD.G[0][0]+BUS_BOARD.V.length');await g.click(f'#tabs a[href="#{nx}"]');await g.wait_for_timeout(900);check('a tab opens its own board',await g.evaluate('BUS_BOARD.G[0][0]+BUS_BOARD.V.length')!=q0 and await g.evaluate("document.querySelectorAll('#board .rt').length")>0 and await g.evaluate("document.querySelector('#tabs [aria-current]').hash")=='#'+nx)
     # the maps work together: the time and picks carry over, and a route on two maps is the same service on both
-    c=await b.new_context(viewport={'width':1188,'height':863});g=await c.new_page();await g.goto(URL.split('#')[0]+'#north');await g.click('#play');await g.click('[data-g="NX1"]');await g.evaluate("time.value=1000;time.dispatchEvent(new Event('input'))")
+    c=await b.new_context(viewport={'width':1188,'height':863});g=await c.new_page();await g.goto(URL.split('#')[0]+'#north');await g.click('#play');await g.click('#play');await g.click('[data-g="NX1"]');await g.evaluate("time.value=1000;time.dispatchEvent(new Event('input'))")
     await g.click('#tabs a[href="#rapid"]');await g.wait_for_timeout(700);z=await g.evaluate("[document.querySelector('#clock').textContent,document.querySelector('[data-g=NX1]').getAttribute('aria-pressed'),document.querySelector('#play').textContent]");check('time, pause and picked route carry over between tabs',z==['4:40pm','true','Play'],z);await c.close()
     M={a:json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+('/network.js' if a=='central' else f'/areas/{a}.js'),encoding='utf8').read(),re.S)[1]) for a in AREAS};U={};odd=[]
     for a,d in M.items():

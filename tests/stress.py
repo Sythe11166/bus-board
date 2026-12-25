@@ -105,13 +105,16 @@ async def main():
       check('about 10 hours of live updates: page and memory stay the same size',abs(a[2]-z[2])<600 and m1-m0<3 and await num(g)==120,f'{move[0]} updates, {a[2]} to {z[2]} parts, {m0:.1f} to {m1:.1f} MB')
       await g.context.close()
 
-    print('4. the whole day');g=await page();await g.click('#play');off=0;peak=(0,0);low=(999,0)
+    print('4. the whole day');g=await page();await g.click('[data-d="0"]');off=0;peak=(0,0);low=(999,0)
     for m in range(300,1471,3):
       r=await g.evaluate("""m=>{const e=document.getElementById('time');e.value=m;e.dispatchEvent(new Event('input'));const L=new Set(BUS_BOARD.L.map(l=>l[0]+' '+l[1])),B=[...document.querySelectorAll('#board .bus')];const n=+document.getElementById('n-all').textContent,s=BUS_BOARD.G.reduce((a,q)=>a+ +document.getElementById('n-'+q[0]).textContent,0);return[n,s,B.length,B.every(b=>L.has(b.lastChild.getAttribute('cx')+' '+b.lastChild.getAttribute('cy'))),document.getElementById('clock').textContent]}""",m)
       off+=r[0]!=r[1] or r[2]>r[0] or not r[3] or (r[0]>0)!=(r[2]>0) or 'NaN' in r[4]
       if r[0]>peak[0]:peak=(r[0],r[4])
       if r[0]<low[0]:low=(r[0],r[4])
     check('391 moments from 5am to 12:30am: counts add up, every light on the board',not off,f'busiest {peak[0]} at {peak[1]}, quietest {low[0]} at {low[1]}')
+    for k,nm in((1,'Saturday'),(2,'Sunday')):
+      z=await g.evaluate("""k=>{document.querySelector(`[data-d="${k}"]`).click();const e=document.getElementById('time'),o=[];for(let m=300;m<=1470;m+=15){e.value=m;e.dispatchEvent(new Event('input'));o.push([m,+document.getElementById('n-all').textContent])}return o}""",k);day=[n for m,n in z if 450<=m<=1110];check(nm+': buses all day, steady, none before 5:30am',min(day)>0 and max(day)<=peak[0] and max(day)<=min(day)*1.6+3 and z[0][1]<=3,(min(day),max(day)))
+    await g.click('[data-d="0"]')
     gone=await g.evaluate("""()=>BUS_BOARD.V.map(r=>[r.c,r.t.map(T=>T.length)]).filter(q=>q[1].some(n=>!n)).map(q=>q[0])""");check('every service has trips both ways',not gone,gone)
     lost=await g.evaluate("""()=>BUS_BOARD.V.filter(r=>r.s.some(([,,p])=>p.length<2||p.flat().some(n=>!Number.isFinite(n)))).map(r=>r.c)""");check('every service has a full road line',not lost,lost)
 
@@ -120,7 +123,7 @@ async def main():
       for(let i=0;i<4000;i++){const k=R(10);if(k<6){const b=B();b[R(b.length)].click()}else if(k<8){const r=document.getElementById('board').getBoundingClientRect();document.getElementById('board').dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.x+R(1000)/1000*r.width,clientY:r.y+R(1000)/1000*r.height}))}else{const e=document.getElementById('time');e.value=300+R(1171);e.dispatchEvent(new Event('input'))}
         if(i%200===0)await new Promise(r=>setTimeout(r,5))}}""")
     await g.click('#all');r=await g.evaluate(lights);say=await g.inner_text('#say');check('4,000 random taps: no errors, still drawing',len(er)==n0 and r[0]>0 and r[1] and 'undefined' not in say and 'NaN' not in say,er[n0:n0+2])
-    miss=await g.evaluate("""()=>{let bad=0,n=0;const e=document.getElementById('time');e.value=500;e.dispatchEvent(new Event('input'));const sv=document.getElementById('board');for(const b of document.querySelectorAll('#board .bus')){const r=b.lastChild.getBoundingClientRect();n++;sv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));if(!/near/.test(document.getElementById('say').textContent))bad++}return[n,bad]}""")
+    miss=await g.evaluate("""()=>{let bad=0,n=0;const e=document.getElementById('time');document.querySelector('[data-d="0"]').click();e.value=500;e.dispatchEvent(new Event('input'));const sv=document.getElementById('board');for(const b of document.querySelectorAll('#board .bus')){const r=b.lastChild.getBoundingClientRect();n++;sv.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));if(!/near/.test(document.getElementById('say').textContent))bad++}return[n,bad]}""")
     check('tapping any lit light says which bus it is',miss[1]==0,f'{miss[0]} tapped, {miss[1]} silent');await g.context.close()
 
     print('6. slow device')
@@ -144,7 +147,7 @@ async def main():
     for tz in('Pacific/Auckland','America/Los_Angeles','Asia/Kolkata'):
       g=await page(1188,863,'',timezone_id=tz);await g.click('#now');c=await g.inner_text('#clock');S.setdefault('tz',set()).add(re.sub(r'\s','',c));await g.context.close()
     check('the clock is Auckland time wherever the device is',len(S['tz'])<=2,S['tz'])
-    g=await page(1188,863,'',reduced_motion='reduce');check('Reduce Motion: starts still',await g.inner_text('#play')=='Play')
+    g=await page(1188,863,'',reduced_motion='reduce');check('Reduce Motion: starts still',await g.inner_text('#play')=='Replay the day')
     con=await g.evaluate("""()=>{const L=c=>{const q=c.match(/[\\d.]+/g).slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*q[0]+.7152*q[1]+.0722*q[2]},bg=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor;if(!/, 0\\)|transparent/.test(c))return c}return'rgb(255,255,255)'};return[...document.querySelectorAll('h1,h2,p,dt,dd,button,span,#clock,small')].filter(e=>e.offsetParent&&e.textContent.trim()&&!e.disabled).map(e=>{const a=L(getComputedStyle(e).color),b=L(bg(e));return[+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(1),e.textContent.slice(0,20)]}).filter(q=>q[0]<4.5)}""");check('all page text easy to read (4.5:1 or better)',not con,con[:3])
     check('no page or security errors all the way through',not er,sorted(set(er))[:3]);await b.close()
   print(AREA+' ok' if not bad else AREA+' FAILED: '+'; '.join(bad));sys.exit(bool(bad))

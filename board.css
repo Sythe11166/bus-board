@@ -70,3 +70,5 @@ header p{margin:4px 0 0;color:var(--soft)}
 .lv #hist,.lv #time,.lv .hrs,.lv .bar{display:none}   /* the day controls belong to the timetable view */
 @media(max-width:600px){#routes{display:flex;flex-wrap:wrap}#routes button{flex:1 1 6em}#routes .wide{flex-basis:9.4em}#routes #all{flex-basis:12em}#routes button:last-child{flex-grow:1}}
 @media(max-width:560px){#tabs a{flex:1 1 max(30%,5.6em);padding:4px 8px;text-align:center;line-height:1.2}}
+.lv #nil{display:none}#nil{margin:0 0 10px;color:var(--soft)}#now{min-width:9.5em}
+.grp{flex-wrap:wrap}@media(max-width:600px){.grp button{flex:1 0 auto;padding:4px 10px}}
