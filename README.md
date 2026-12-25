@@ -24,7 +24,7 @@ Never put a key in this repo: it is public.
 2. Lights share one grid. Where lines run side by side, a row has a light on every line or on none.
 3. No light on a crossing, and none squeezed into a corner.
 4. Every line finishes in a round end holding a light, clear of other lines.
-5. Where several lines meet, each gets a black-ringed white dot on one of its own lights, on a white shape edged in black. Lines side by side share a pill, and softly bent links join the rest into one interchange. A dot turns solid black while a bus is at it, and bigger for two or more.
+5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and softly bent links join the rest into one interchange. A dot turns solid black while a bus is at it, and bigger for two or more.
 6. A place name sits beside a line that stops there, and touches nothing.
 
 ## Changing a route
