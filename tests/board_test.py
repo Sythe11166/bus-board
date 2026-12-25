@@ -53,6 +53,7 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
     for i,PP in LN.items():
       if i==l[2]:continue
       e,h,q=min((near(P,z) for P in PP),key=lambda b:b[0]);same=abs(h[0]*l[5]+h[1]*l[6])>.93
+      if any(math.dist(z,m[:2])<.02 for h_ in D['H'] for m in h_[1]):continue      # stops at an interchange sit close on purpose
       cross+=e<.35 or e<.47 and not same
       if same and e<.45 and abs((q[0]-z[0])*l[5]+(q[1]-z[1])*l[6])<.05 and not under(*q) and not any(m[2]==i and math.dist(m[:2],q)<.12 for m in L):alone+=1;where.append((D['G'][l[2]][0],D['G'][i][0],z))
   check('every light on its own line',not off,off);check('no light on a crossing',not cross,cross);check('lights in step across lines side by side',not alone,where[:4])

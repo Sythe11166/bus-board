@@ -41,7 +41,7 @@ def cp(i):
     return 0 if t==0 or s*t>0 else 9
 def ck(k):
     q=0
-    if set(k.split('-')) in ({'BRI','CIV'},{'CIV','KRD'}):   # CityLink keeps west of the 18 on Queen St: it turns west at Britomart
+    if set(k.split('-')) in ({'BRI','CIV'},{'CIV','KRD'}):   # CityLink keeps west of the 18 on Queen St: it turns west at Waitematā
         a,b=P[k][0],P[k][-1];q=40 if (b[1]-a[1])*(lane[k]['CityLink']-lane[k]['18'])<0 else 0
     if set(k.split('-'))=={'ONE','CHU'}:q=40 if (P[k][-1][0]-P[k][0][0])*(lane[k]['67']-lane[k]['74'])<0 else 0   # the 67 turns off south
     v=sorted(lane[k].values());gap=sum(b-a-1 for a,b in zip(v,v[1:]));return q+gap*2.5+abs(sum(v)/len(v))*.7

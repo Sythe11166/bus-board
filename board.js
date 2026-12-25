@@ -18,10 +18,10 @@ const T=(x,y,s,a='start',z=.86,p=svg)=>{const e=el('text',{x,y,'font-size':z,'te
 T(-10.6,1.2,'Auckland isthmus',undefined,1.7);T(-10.6,2.7,'Frequent buses',undefined,1.15);
 const LG=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
 const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
-/* interchanges, like Auckland Transport's maps: a white bead for each line with its colour in the middle, beads side by side merging inside one black outline. The links between stops bend softly */
-const soft=d=>d.split('M').filter(Boolean).map(s=>{const p=s.split('L').map(q=>q.split(' ').map(Number));let o='M'+p[0].join(' ');for(let n=1;n<p.length-1;n++){const[a,b,c]=[p[n-1],p[n],p[n+1]],r=Math.min(.75,hyp(a,b)*.7,hyp(b,c)*.7),to=q=>{const l=hyp(b,q);return(b[0]+(q[0]-b[0])/l*r).toFixed(3)+' '+(b[1]+(q[1]-b[1])/l*r).toFixed(3)};o+=`L${to(a)}Q${b.join(' ')} ${to(c)}`}return o+'L'+p.at(-1).join(' ')}).join('');
+const OV=D.X.map(([i,d])=>{const g=el('g',{class:'rt',style:'--c:'+GR[i][1]},LG);for(const k of['gap','ln'])el('path',{d,class:k},g);return[i,g]});
+/* interchanges, like Auckland Transport's maps: a white bead for each line with its colour in the middle, beads side by side merging inside one black outline. The links between them are straight */
 const HS=[],HUBL=new Set(D.H.flatMap(h=>h[1].map(m=>m[0]+' '+m[1])));
-for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:soft(t)},HB);if(w)el('path',{class:c+' neck',d:w},HB);for(const[x,y,i]of m){const b=el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB);if(c==='in')HS.push([i,b])}}
+for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:t},HB);if(w)el('path',{class:c+' neck',d:w},HB);for(const[x,y,i]of m){const b=el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB);if(c==='in')HS.push([i,b])}}
   for(const[x,y,i]of m)HS.push([i,el('circle',{cx:x,cy:y,r:.13,class:'at',fill:GR[i][1]},HB)])}
 const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h*.3,fill:GR[i][1]},g);T(x,y+.26,s,'middle',.72,g);return[i,g]});
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
@@ -52,13 +52,13 @@ function draw(){
   if(sel!=null)tell()}
 let said='';
 function where(b){const g=b.r.S.find(g=>b.s<=g.s+g.n)||b.r.S.at(-1);let i=1;while(i<g.p.length-1&&g.C[i]<b.s-g.s)i++;const p=g.p[i];return D.N.reduce((m,n)=>Math.hypot(n[4]-p[0],n[5]-p[1])<Math.hypot(m[4]-p[0],m[5]-p[1])?n:m)[0]}
-const TO={VIA:'the city',CIV:'the city',BRI:'Britomart',KRD:'K Rd',GRB:'Blockhouse Bay',NMS:'Newmarket',MEO:'Pt Chevalier'};
-function tell(){const L=buses.filter(b=>b.led===sel);const s=L.length?L.slice(0,4).map(b=>{const to=b.r.to[b.way],n=b.r.c==='INN'?(b.way?'anticlockwise':'clockwise'):'to '+(b.r.c==='70'&&!b.way?'Britomart':b.r.c==='70'?'Panmure and Botany':TO[to]||(D.N.find(n=>n[6]===to)||[to])[0]);return`<b>${b.r.g===b.r.c.replace(/\D+$/,'')?b.r.c:b.r.g}</b> near ${where(b)}, ${n}`+(b.occ?`, ${b.occ}`:'')}).join('<br>'):'No bus at that light right now.';if(s!==said)$('say').innerHTML=said=s}
+const TO={VIA:'the city',CIV:'the city',BRI:'Waitematā',KRD:'Karanga-a-Hape',GRB:'Blockhouse Bay',NMS:'Newmarket',MEO:'Pt Chevalier'};
+function tell(){const L=buses.filter(b=>b.led===sel);const s=L.length?L.slice(0,4).map(b=>{const to=b.r.to[b.way],n=b.r.c==='INN'?(b.way?'anticlockwise':'clockwise'):'to '+(b.r.c==='70'&&!b.way?'Waitematā':b.r.c==='70'?'Panmure and Botany':TO[to]||(D.N.find(n=>n[6]===to)||[to])[0]);return`<b>${b.r.g===b.r.c.replace(/\D+$/,'')?b.r.c:b.r.g}</b> near ${where(b)}, ${n}`+(b.occ?`, ${b.occ}`:'')}).join('<br>'):'No bus at that light right now.';if(s!==said)$('say').innerHTML=said=s}
 svg.addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let b=-1,m=1;D.L.forEach((l,i)=>{const q=Math.hypot(l[0]-p.x,l[1]-p.y)-(lit.has(i)?.35:only.size&&!only.has(GR[l[2]][0])?9:0);if(q<m){m=q;b=i}});if(b>=0){sel=b;tell()}});
 /* route buttons */
 $('routes').innerHTML='<button id="all" class="wide" aria-pressed="true">All routes <span id="n-all"></span></button>'+GR.map(([g,c])=>`<button data-g="${g}" class="${g.length>3?'wide':''}" style="--c:${c}" aria-pressed="false">${g}<span id="n-${g}"></span></button>`).join('');
 function pick(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',only.has(b.dataset.g)));$('all').setAttribute('aria-pressed',!only.size);
-  svg.classList.toggle('some',only.size>0);RT.forEach((g,i)=>{const on=only.has(GR[i][0]);g.classList.toggle('on',on);if(on)LG.append(g)});[...TAG,...HS].forEach(([i,g])=>g.classList.toggle('on',only.has(GR[i][0])));
+  svg.classList.toggle('some',only.size>0);RT.forEach((g,i)=>{const on=only.has(GR[i][0]);g.classList.toggle('on',on);if(on)LG.append(g)});[...TAG,...HS,...OV].forEach(([i,g])=>g.classList.toggle('on',only.has(GR[i][0])));
   for(const[,o]of lit)o.g.remove();lit.clear();sel=null;draw()}
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='all')only.clear();else only.has(b.dataset.g)?only.delete(b.dataset.g):only.add(b.dataset.g);pick()};
 /* day chart and controls */
