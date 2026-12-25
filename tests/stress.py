@@ -1,5 +1,6 @@
 """Stress test for the bus board: broken and hostile feed data, bad connections, a full day of the timetable, random tapping, a long time left running,
-a slow device, every screen size. Prints what was measured; must end with `stress ok`. ENGINE=webkit runs it in the iPhone and iPad's engine."""
+a slow device, every screen size. Prints what was measured; must end with `stress ok`. ENGINE=webkit runs it in the iPhone and iPad's engine, which
+also logs "due to access control checks" whenever a request is cut off, on purpose here, so that message is left out."""
 import asyncio,json,math,os,random,re,sys,threading,time,functools,http.server as H
 from playwright.async_api import async_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ENG=os.environ.get('ENGINE','chromium')
@@ -40,7 +41,7 @@ async def main():
       if a=='abort':return await q.abort()
       st,body=a if isinstance(a,tuple) else (200,json.dumps(a));await q.fulfill(status=st,headers=h,body=body)
     async def page(w=1188,h=863,init=PEEK,**k):
-      c=await b.new_context(viewport={'width':w,'height':h},service_workers='block',**k);g=await c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'Content Security' in m.text else None)
+      c=await b.new_context(viewport={'width':w,'height':h},service_workers='block',**k);g=await c.new_page();g.on('pageerror',lambda e:None if 'due to access control checks' in str(e) else er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'Content Security' in m.text else None)
       await g.route('**/api.at.govt.nz/**',api);await g.add_init_script(init);await g.goto(URL);return g
     async def again(g):
       k=S['n'];await g.evaluate("(__soon.at(-1)||(()=>{}))()")

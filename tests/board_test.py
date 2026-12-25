@@ -94,7 +94,7 @@ async def main():
       await q.fulfill(json={'response':{'entity':feed(S['n'],S['bearing']) if S['mode']=='ok' else []}},headers=h)
     er=[]
     async def page(w,h,init=''):
-      c=await b.new_context(viewport={'width':w,'height':h},service_workers='block');g=await c.new_page();g.on('pageerror',lambda e:er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'Content Security' in m.text else None)
+      c=await b.new_context(viewport={'width':w,'height':h},service_workers='block');g=await c.new_page();g.on('pageerror',lambda e:None if 'due to access control checks' in str(e) else er.append(str(e)));g.on('console',lambda m:er.append(m.text) if 'Content Security' in m.text else None)
       await g.route('**/api.at.govt.nz/**',api);await g.add_init_script(init);await g.goto(URL);return g
     peek="""()=>{const o=setTimeout;window.__soon=[];window.setTimeout=(f,ms,...a)=>{if(ms>=30000)__soon.push(f);return o(f,ms,...a)};const n=Date.now;window.__skip=0;Date.now=()=>n()+__skip}"""
     g=await page(1188,863,'('+peek+')()')
