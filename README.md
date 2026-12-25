@@ -1,1 +1,36 @@
-# bus-board
+# Auckland isthmus bus board
+
+Auckland's frequent isthmus buses as lights on a train-map style board, inspired by [Kea Studios' LED rail maps](https://keastudios.co.nz).
+
+- **Live view:** type an Auckland Transport API key on the page. It stays in that browser and goes only to Auckland Transport. Positions update every 30 seconds, and stop while the page is hidden.
+- **Timetable view:** an estimate from the weekday timetable, no key needed.
+- **Pick a route** to dim the rest. Arrows show which way each bus is heading. Tap a light to see the bus.
+
+Never put a key in this repo: it is public.
+
+## Files
+| Path | What |
+| --- | --- |
+| `index.html`, `board.css`, `board.js` | The page. Its security policy lets it talk to itself and `api.at.govt.nz` only |
+| `network.js` | Lines, lights, names and the timetable estimate. Made by `tools/build.py`, don't edit it by hand |
+| `tools/net.py` | The streets, routes and layout (`XY` = where each corner sits, `MID` = bends) |
+| `tools/lay.py` | Gives each route a lane it keeps on shared streets. Writes `lane.json`. Only needed when streets change |
+| `tools/build.py` | Draws the lines, dots, line ends, outlines and names |
+| `tools/check_routes.py` | Compares the streets with Auckland Transport's route lines in `official.py` |
+| `tests/board_test.py` | The whole board with a pretend Auckland Transport. Must print `board ok` |
+
+## Drawing rules (the test checks these)
+1. Lines are straight or at 45°, solid, and pass cleanly over each other.
+2. Lights share one grid. Where lines run side by side, a row has a light on every line or on none.
+3. No light on a crossing, and none squeezed into a corner.
+4. Every line finishes in a round end holding a light, clear of other lines.
+5. A pale outline marks a place where several lines finish.
+6. A place name sits beside a line that stops there, and touches nothing.
+
+## Changing a route
+Edit `tools/net.py`, then from `tools/`: `python3 lay.py`, `python3 build.py`, `python3 check_routes.py`, and `python3 ../tests/board_test.py`. Look at the picture too.
+
+## Accuracy
+Checked on 25 December 2026 against Auckland Transport's open route data, updated 20 December 2026: 733 of 734 corner points are within 150 m, and the other is 183 m away. That covers the 64's September 2026 change and the 25B's December 2026 extension. The page shows a bus up to 200 m from its line. Trip times for several routes are estimates, and only the 24B and 24R use their full timetable. Not yet tried with real buses.
+
+Contains Auckland Transport data. Fonts: Inter, SIL Open Font License (`fonts/LICENSE.txt`).
