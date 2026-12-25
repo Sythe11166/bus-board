@@ -26,19 +26,18 @@ for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' 
 const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h*.3,fill:GR[i][1]},g);T(x,y+.26,s,'middle',.72,g);return[i,g]});
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
 /* timetable */
-/* timetable */
 function progress(q,m){const x=m-q[0];if(x<0||x>q[1])return null;if(!q[2])return x/q[1];for(let i=1;i<q[2].length;i++)if(x<=q[2][i][0]){const a=q[2][i-1],b=q[2][i];return a[1]+(x-a[0])/(b[0]-a[0]||1)*(b[1]-a[1])}return 1}
 function sched(m){const o=[];for(const r of D.V)r.t.forEach((T,way)=>{for(const q of T){if(q[0]>m)break;const f=progress(q,m);if(f!=null)o.push({r,way,s:(way?1-f:f)*r.len,end:q[0]+q[1]})}});return o}
 const fmt=m=>{m=Math.floor(m)%1440;const h=Math.floor(m/60);return[(h%12||12)+':'+String(m%60).padStart(2,'0'),h<12?'am':'pm']};
 const nowMin=()=>{const p=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+p.find(x=>x.type===k).value,m=g('hour')*60+g('minute')+g('second')/60;return m<180?m+1440:m};
 const lit=new Map();
 /* a lit light: white with its route's colour round it, a white ring for two or more buses, arrows when its route is picked out */
-function lamp([x,y,i,,,hx,hy],q){const c=GR[i][1],big=only.size>0,R=big?.34:.19,g=el('g',{class:'bus'},O);
-  /* at an interchange the coloured dot turns solid black while a bus is there, and bigger for two or more */
-  if(!big&&HUBL.has(x+' '+y)){el('circle',{cx:x,cy:y,r:q[0]>1?.195:.145,fill:'#000'},g);return g}
-  if(q[0]>1)el('circle',{cx:x,cy:y,r:R+.09,fill:'#fff'},g);
-  if(big)for(const[bit,k]of[[1,1],[2,-1]])if(q[1]&bit){const a=hx*k,b=hy*k,m=R+(q[0]>1?.09:0),P=(f,s)=>`${(x+a*f-b*s).toFixed(2)} ${(y+b*f+a*s).toFixed(2)}`;el('path',{class:'arr',d:`M${P(m+.42,0)}L${P(m-.02,.3)}L${P(m-.02,-.3)}Z`,fill:'#fff'},g)}
-  el('circle',{cx:x,cy:y,r:R,fill:c},g);el('circle',{cx:x,cy:y,r:R*.58,fill:'#fff'},g);return g}
+function lamp([x,y,i,,,hx,hy],q){const big=only.size>0,two=q[0]>1,g=el('g',{class:'bus',style:'--c:'+GR[i][1]},O),dot=(r,c)=>el('circle',{cx:x,cy:y,r,class:c},g);
+  /* at an interchange it is the same symbol, filling that line's bead inside the black outline */
+  if(!big&&HUBL.has(x+' '+y)){if(two){dot(.345,'rim');dot(.275,'two')}const R=two?.205:.235;dot(R,'disc');dot(R*.52,'core');return g}
+  const R=big?.34:.19;if(two)dot(R+.09,'two');
+  if(big)for(const[bit,k]of[[1,1],[2,-1]])if(q[1]&bit){const a=hx*k,b=hy*k,m=R+(two?.09:0),P=(f,s)=>`${(x+a*f-b*s).toFixed(2)} ${(y+b*f+a*s).toFixed(2)}`;el('path',{class:'arr',d:`M${P(m+.42,0)}L${P(m-.02,.3)}L${P(m-.02,-.3)}Z`},g)}
+  dot(R,'disc');dot(R*.58,'core');return g}
 function draw(){
   buses=live?live.buses:sched(t);const cnt={},now=new Map();
   for(const b of buses){cnt[b.r.g]=(cnt[b.r.g]||0)+1;if(only.size&&!only.has(b.r.g)){b.led=-1;continue}const[i,,o]=ledAt(b.r,b.s);b.led=i;const q=now.get(i)||[0,0];q[0]++;q[1]|=(o>0)===!b.way?1:2;now.set(i,q)}
@@ -78,10 +77,14 @@ const OCC=['empty','plenty of seats','a few seats','standing room','very full','
 const BY=new Map(D.V.map(r=>[r.c,r]));for(const[a,b]of[['27T','27H'],['67','67A'],['CITYLINK','CTY'],['INNERLINK','INN'],['OUTERLINK','OUT'],['TAMAKILINK','TMK']])if(!BY.has(a))BY.set(a,BY.get(b));
 /* the nearest point on the bus's own route, and which way it is heading; more than 200 m away = not on this board */
 function fix(r,p,h){let best=null;for(const g of r.S)for(let i=1;i<g.p.length;i++){const a=g.p[i-1],c=g.p[i],l=g.C[i]-g.C[i-1];if(!l)continue;const f=Math.max(0,Math.min(1,((p[0]-a[0])*(c[0]-a[0])+(p[1]-a[1])*(c[1]-a[1]))/l/l)),d=hyp(p,[a[0]+f*(c[0]-a[0]),a[1]+f*(c[1]-a[1])]);if(d>=200)continue;const dot=(h[0]*(c[0]-a[0])+h[1]*(c[1]-a[1]))/l/Math.hypot(...h),cost=d+(1-Math.abs(dot))*60;if(!best||cost<best.cost)best={cost,s:g.s+g.C[i-1]+f*l,way:dot>=0?0:1}}return best}
-function read(E){const now=Date.now()/1000,out=[],seen=new Set();let unsure=0;
-  for(const e of E){const v=e&&e.vehicle,tr=v&&v.trip,r=tr&&BY.get(String(tr.route_id||'').split('-')[0].toUpperCase());if(!r||!v.position||now-Number(v.timestamp)>300)continue;
+/* the time by the feed's own clock, so a device set wrong still works, and a feed that has stopped moving still grows old */
+let head=0,headAt=0;const feedNow=j=>{const h=Number((j.response||j).header?.timestamp);if(!(h>1e9&&h<1e11))return Date.now()/1000;if(h!==head){head=h;headAt=Date.now()}return head+(Date.now()-headAt)/1000};
+function read(E,now){const out=[],seen=new Set(),newest=new Map();let unsure=0;
+  const idOf=v=>String((v.vehicle&&v.vehicle.id)||v.trip.trip_id);
+  for(const e of E){const v=e&&e.vehicle;if(v&&v.trip){const i=idOf(v),o=newest.get(i);if(!o||!(Number(v.timestamp)<=Number(o.timestamp)))newest.set(i,v)}}
+  for(const e of E){const v=e&&e.vehicle,tr=v&&v.trip,r=tr&&BY.get(String(tr.route_id||'').split('-')[0].toUpperCase());if(!r||!v.position||newest.get(idOf(v))!==v||!(Math.abs(now-Number(v.timestamp))<=300))continue;
     const lat=Number(v.position.latitude),lon=Number(v.position.longitude);if(!Number.isFinite(lat)||!Number.isFinite(lon))continue;
-    const p=[(lon-174.77)*KX,(lat+36.885)*111320],id=String((v.vehicle&&v.vehicle.id)||tr.trip_id);seen.add(id);
+    const p=[(lon-174.77)*KX,(lat+36.885)*111320],id=idOf(v);seen.add(id);
     let o=prev.get(id);if(!o||o.trip!==tr.trip_id){o={trip:tr.trip_id,p,h:null};prev.set(id,o)}
     if(hyp(p,o.p)>35){o.h=[p[0]-o.p[0],p[1]-o.p[1]];o.p=p}
     const br=Number(v.position.bearing),h=o.h||(br?[Math.sin(br*Math.PI/180),Math.cos(br*Math.PI/180)]:null);if(!h){unsure++;continue}
@@ -97,7 +100,7 @@ async function poll(){
     if(r.status===401||r.status===403){try{localStorage.removeItem(KEY)}catch{}key='';stop();say('Auckland Transport did not accept that key. Check it and paste it again.');return}
     if(r.status===429)wait=Math.min(300,wait*2);if(!r.ok)throw 0;
     const j=await r.json();if(live!==me)return;const E=(j.response&&j.response.entity)||j.entity;if(!Array.isArray(E))throw 0;
-    const q=read(E);live.buses=q.out;lastOk=Date.now();wait=GAP;live.msg='Live from Auckland Transport';
+    const q=read(E,feedNow(j));live.buses=q.out;lastOk=Date.now();wait=GAP;live.msg='Live from Auckland Transport';
     say(q.out.length?`Live, updated ${tidy()}.`+(q.unsure?` ${q.unsure} more will appear once they move.`:''):`Connected at ${tidy()}, but no buses on these routes are reporting right now.`)}
   catch{if(live===me){const old=Date.now()-lastOk>DARK;if(old)live.buses=[];live.msg=old?'No live data, so the lights are off':'Live from Auckland Transport';say(old?"Can't reach Auckland Transport, so the lights are off. Still trying.":"The last update didn't arrive, so this is the one before. Trying again.")}}
   finally{busy=false;if(live&&live!==me)poll();else if(live){ui();draw();clearTimeout(timer);if(!document.hidden)timer=setTimeout(poll,wait*1000)}}}

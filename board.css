@@ -31,6 +31,7 @@ header p{margin:4px 0 0;color:var(--soft)}
 .ln{stroke:color-mix(in srgb,var(--c) 80%,#101316);stroke-width:.24}
 .end{fill:color-mix(in srgb,var(--c) 80%,#101316)}   /* the round end where a line finishes */
 .off{fill:#101316}
+.disc{fill:var(--c)}.core,.two,.arr{fill:#fff}.rim{fill:#000}   /* a bus: its route's colour round white; a white ring for two or more */
 #board .tag text{fill:#0b0e10;font-weight:800;stroke:none}
 .some .rt:not(.on) .ln{stroke:#2b3136}.some .rt.on .ln{stroke:var(--c);stroke-width:.32}
 .some .rt:not(.on) .end{fill:#2b3136}.some .rt.on .end{fill:var(--c)}
@@ -63,4 +64,4 @@ header p{margin:4px 0 0;color:var(--soft)}
 .spec dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:0 32px;margin:0}
 .spec div{border-top:2px solid #ffffff40;padding:10px 0 14px}.spec dt{font-weight:800}.spec dd{margin:2px 0 0;color:var(--soft)}
 .lv #hist,.lv #time,.lv .hrs,.lv .bar{display:none}   /* the day controls belong to the timetable view */
-@media(max-width:600px){#routes{grid-template-columns:repeat(6,1fr)}#routes button{grid-column:span 2}#routes .wide{grid-column:span 3}#routes #all{grid-column:span 4}}
+@media(max-width:600px){#routes{display:flex;flex-wrap:wrap}#routes button{flex:1 1 6em}#routes .wide{flex-basis:9.4em}#routes #all{flex-basis:12em}#routes button:last-child{flex-grow:1}}

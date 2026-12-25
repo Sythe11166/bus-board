@@ -18,13 +18,14 @@ Never put a key in this repo: it is public.
 | `tools/build.py` | Draws the lines, dots, line ends, outlines and names |
 | `tools/check_routes.py` | Compares the streets with Auckland Transport's route lines in `official.py` |
 | `tests/board_test.py` | The whole board with a pretend Auckland Transport. Must print `board ok` |
+| `tests/stress.py` | Broken data, bad connections, a full day, random tapping, hours left running, a slow phone, every screen size. Must print `stress ok`. GitHub runs both tests on every push, in Chrome's engine and in the one iPhones and iPads use |
 
 ## Drawing rules (the test checks these)
 1. Lines are straight or at 45°, solid, and pass cleanly over each other.
 2. Lights share one grid. Where lines run side by side, a row has a light on every line or on none.
 3. No light on a crossing, and none squeezed into a corner.
 4. Every line finishes in a round end holding a light, clear of other lines.
-5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and one straight link joins any that sit apart, never bent and always centre to centre (the spots are set by hand in `HUBS`, tools/build.py). A dot turns solid black while a bus is at it, and bigger for two or more.
+5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and one straight link joins any that sit apart, never bent and always centre to centre (the spots are set by hand in `HUBS`, tools/build.py). A bus there is the same symbol as anywhere else (its colour round a white centre, a white ring for two or more), filling the bead.
 6. A place name sits beside a line that stops there, and touches nothing.
 7. Route labels are spread evenly along their route, about as far apart as the 22's, never over a corner, a fork or another line.
 

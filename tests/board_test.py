@@ -84,7 +84,7 @@ async def says(g,x):   # polled from here: the page's CSP refuses Playwright's o
 async def main():
   drawing()
   async with async_playwright() as p:
-    b=await p.chromium.launch();S={'mode':'ok','n':0,'asked':0,'bearing':True}
+    b=await getattr(p,os.environ.get('ENGINE','chromium')).launch();S={'mode':'ok','n':0,'asked':0,'bearing':True}
     async def api(q):
       h={'access-control-allow-origin':'*','access-control-allow-headers':'*'}
       if q.request.method=='OPTIONS':return await q.fulfill(status=200,headers=h)
