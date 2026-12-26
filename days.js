@@ -19,11 +19,3 @@ const dayOf=ms=>{const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Pacific/Auck
 const SPECIAL={'2026-12-29':1,'2026-12-30':1,'2026-12-31':1};
 /* {k: 0 weekday, 1 Saturday, 2 Sunday; h: the holiday's name}. Christmas and 1 January count on the day itself as well as the day off; a holiday on a Saturday keeps Saturday's */
 function dayKind(ds){nzHolidays(+ds.slice(0,4));const real={'12-25':'Christmas Day','12-26':'Boxing Day','01-01':"New Year's Day",'01-02':"the day after New Year's Day"}[ds.slice(5)],h=real||HOLN[+ds.slice(0,4)].get(ds)||'',w=new Date(ds+'T00:00:00Z').getUTCDay();if(ds in SPECIAL)return{k:SPECIAL[ds],h:'the summer holidays'};return{k:w===6&&!/-(12-25|01-01)$/.test(ds)?1:h||w===0?2:0,h}}
-/* A weekend's trips, estimated from the weekday ones: no peak extras, so 7am to 7pm runs at the middle of the day's gap (never closer than 10
-   minutes), it starts a little later, and Sunday stops a little earlier. gapMin: at least this far apart all day (trains on Christmas Day) */
-function weekend(T,k,gapMin,first=T[0][0]){const mid=T.filter(q=>q[0]>=600&&q[0]<840);if(mid.length<2)return[];
-  const gs=mid.slice(1).map((q,i)=>q[0]-mid[i][0]).sort((a,b)=>a-b),g=Math.max(10,gapMin||0,gs[gs.length>>1]),a=Math.max(first,k===2?390:360),z=Math.min(T[T.length-1][0],k===2?1395:1440),o=[],near=m=>mid.reduce((x,q)=>Math.abs(q[0]-m)<Math.abs(x[0]-m)?q:x);
-  const put=q=>{if(q[0]>=a&&q[0]<=z&&(!o.length||q[0]-o[o.length-1][0]>=g*.8))o.push(q)};
-  for(const q of T)if(q[0]<420)put(q);
-  for(let m=420+((mid[0][0]-420)%g);m<1140;m+=g)put([m,...near(m).slice(1)]);
-  for(const q of T)if(q[0]>=1140)put(q);return o}

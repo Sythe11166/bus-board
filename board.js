@@ -1,15 +1,12 @@
-/* The bus board: Auckland's frequent buses and trains as lights on a train-map style board. network.js or areas/ holds the streets, lights and timetable estimate */
+/* The bus board: Auckland's frequent isthmus buses as lights on a train-map style board. network.js holds the streets, lights and timetable */
 {
 const D=BUS_BOARD;
 const $=i=>document.getElementById(i),NS='http://www.w3.org/2000/svg',svg=$('board'),hyp=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-let t=450,speed=1,playing=true,follow=true,kind=0,hol='',today='',shown='',xmas=false,only=new Set(),live=null,sel=null,zoom=innerWidth<760?AREA[4]:1,buses=[];
-/* the time, speed and picked routes carry over from tab to tab */
-try{const k=JSON.parse(sessionStorage.getItem('busboard-view'));if(k){if(k.follow===false&&k.t>=300&&k.t<=1470&&[1,30,120].includes(k.speed)&&[0,1,2].includes(k.kind)){follow=false;t=k.t;speed=k.speed;playing=!!k.playing;kind=k.kind}only=new Set((k.only||[]).filter(g=>D.G.some(q=>q[0]===g)))}}catch{}
-addEventListener('pagehide',()=>{try{sessionStorage.setItem('busboard-view',JSON.stringify({t,speed,playing,follow,kind,only:[...only]}))}catch{}});
+let t=450,speed=1,playing=true,follow=true,kind=0,hol='',today='',shown='',late=false,only=new Set(),live=null,sel=null,zoom=innerWidth<760?3.6:1,buses=[];
 const el=(n,a,p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 /* services: real road length, then the streets each runs along in order, then its route's lights in order */
-const GR=D.G,VB=D.W||[-13,-2,68,42],[Q1,Q2]=D.Q||['Auckland isthmus','Frequent buses'];
+const GR=D.G,VB=[-13,-2,68,42];
 for(const r of D.V){r.id=r.g;r.g=GR[r.g][0];let s=0;r.S=r.s.map(([e,o,p])=>{let c=0;const C=p.map((q,i)=>i?c+=hyp(q,p[i-1]):0),g={e,o,s,n:c,p,C};s+=c;return g});r.len=s;
   r.leds=r.S.flatMap(g=>D.L.flatMap((l,i)=>l[2]===r.id&&l[3]===g.e?[[i,g.s+(g.o>0?l[4]:1-l[4])*g.n,g.o]]:[])).sort((a,b)=>a[1]-b[1])}
 /* s = metres from the outer end; one row of lights serves both ways */
@@ -18,9 +15,12 @@ const ledAt=(r,s)=>r.leds.reduce((a,b)=>Math.abs(b[1]-s)<Math.abs(a[1]-s)?b:a);
 svg.setAttribute('viewBox',VB.join(' '));
 for(const[a,b]of[[1,1],[VB[2]-1,1],[1,VB[3]-1],[VB[2]-1,VB[3]-1]].map(q=>[VB[0]+q[0],VB[1]+q[1]]))el('circle',{cx:a,cy:b,r:.36,fill:'var(--bg)',stroke:'#e0b65a','stroke-width':.28});
 const T=(x,y,s,a='start',z=.86,p=svg)=>{const e=el('text',{x,y,'font-size':z,'text-anchor':a},p);e.textContent=s;return e};
-T(VB[0]+2.4,VB[1]+3.2,Q1,undefined,1.7);T(VB[0]+2.4,VB[1]+4.7,Q2,undefined,1.15);
+/* the bus roundel beside the title: our own bus (GlanceOS), not a copy of Auckland Transport's logo */
+const BUS=['M7.6 2.5h8.8a3.6 3.6 0 0 1 3.6 3.6v8.8a3.6 3.6 0 0 1 -3.6 3.6h-8.8a3.6 3.6 0 0 1 -3.6 -3.6v-8.8a3.6 3.6 0 0 1 3.6 -3.6zM7.6 6.8h8.8a1.4 1.4 0 0 1 1.4 1.4v3a1.4 1.4 0 0 1 -1.4 1.4h-8.8a1.4 1.4 0 0 1 -1.4 -1.4v-3a1.4 1.4 0 0 1 1.4 -1.4zM9.35 4.25h5.3a0.75 0.75 0 0 1 0.75 0.75v0a0.75 0.75 0 0 1 -0.75 0.75h-5.3a0.75 0.75 0 0 1 -0.75 -0.75v-0a0.75 0.75 0 0 1 0.75 -0.75zM6.9 15.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0zM14.7 15.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z','M6.9 17.4h0.6a1.2 1.2 0 0 1 1.2 1.2v1.4a1.2 1.2 0 0 1 -1.2 1.2h-0.6a1.2 1.2 0 0 1 -1.2 -1.2v-1.4a1.2 1.2 0 0 1 1.2 -1.2zM16.5 17.4h0.6a1.2 1.2 0 0 1 1.2 1.2v1.4a1.2 1.2 0 0 1 -1.2 1.2h-0.6a1.2 1.2 0 0 1 -1.2 -1.2v-1.4a1.2 1.2 0 0 1 1.2 -1.2z'];
+{const g=el('g',{id:'busic',transform:`translate(${VB[0]+3.65} ${VB[1]+3.4})`},svg);el('circle',{r:1.25,fill:'#f9ea07'},g);const b=el('g',{transform:'scale(.073) translate(-12 -11.85)',fill:'#03192e'},g);for(const d of BUS)el('path',{d,'fill-rule':'evenodd'},b)}
+T(VB[0]+5.4,VB[1]+3.2,'Auckland Isthmus',undefined,1.5);T(VB[0]+5.4,VB[1]+4.55,'Frequent buses',undefined,1.05);
 const LG=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
-const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);if((D.F||[]).includes(i))for(const[j,d]of D.P)if(j===i)el('path',{d,class:'slim'},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
+const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
 const OV=D.X.map(([i,d])=>{const g=el('g',{class:'rt',style:'--c:'+GR[i][1]},LG);for(const k of['gap','ln'])el('path',{d,class:k},g);return[i,g]});
 /* interchanges, like Auckland Transport's maps: a white bead for each line with its colour in the middle, beads side by side merging inside one black outline. The links between them are straight */
 const HS=[],HUBL=new Set(D.H.flatMap(h=>h[1].map(m=>m[0]+' '+m[1])));
@@ -30,10 +30,11 @@ const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{
 for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
 /* timetable */
 function progress(q,m){const x=m-q[0];if(x<0||x>q[1])return null;if(!q[2])return x/q[1];for(let i=1;i<q[2].length;i++)if(x<=q[2][i][0]){const a=q[2][i-1],b=q[2][i];return a[1]+(x-a[0])/(b[0]-a[0]||1)*(b[1]-a[1])}return 1}
-/* each service's trips for the kind of day being shown, worked out once */
-const TRAINS=['E-W','S-C','O-W'],DAYS=new Map();
-function trips(r){if(!kind)return r.t;const g=xmas&&TRAINS.includes(r.g)?30:0,k=kind+' '+g;if(!DAYS.has(r))DAYS.set(r,{});return DAYS.get(r)[k]=DAYS.get(r)[k]||r.t.map((T,w)=>weekend(T,kind,g,r.g==='O-W'?Math.min(...D.V.filter(v=>v.g===r.g).map(v=>v.t[w][0][0])):undefined))}
-function sched(m){const o=[];for(const r of D.V)trips(r).forEach((T,way)=>{for(const q of T){if(q[0]>m)break;const f=progress(q,m);if(f!=null)o.push({r,way,s:(way?1-f:f)*r.len,end:q[0]+q[1]})}});return o}
+/* each service's trips for the kind of day being shown. After a Friday or Saturday some routes also run at 1am, 2am and 3am */
+const trips=r=>r.t[kind]===1?r.t[1]:r.t[kind];
+function sched(m){const o=[];for(const r of D.V)trips(r).forEach((T,way)=>{for(const q of T){if(q[0]>m)break;const f=progress(q,m);if(f!=null)o.push({r,way,s:(way?1-f:f)*r.len,end:q[0]+q[1]})}});
+  if(follow&&late&&m>1440)for(const r of D.V)if(r.l)for(const h of[1500,1560,1620]){const q=[h+r.l[1],r.l[2]],f=progress(q,m);if(f!=null)o.push({r,way:r.l[0],s:(r.l[0]?1-f:f)*r.len,end:q[0]+q[1]})}
+  return o}
 const fmt=m=>{m=Math.floor(m)%1440;const h=Math.floor(m/60);return[(h%12||12)+':'+String(m%60).padStart(2,'0'),h<12?'am':'pm']};
 const nowMin=()=>{const p=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+p.find(x=>x.type===k).value,m=g('hour')*60+g('minute')+g('second')/60;return m<180?m+1440:m};
 const lit=new Map();
@@ -57,8 +58,8 @@ function draw(){
   if(sel!=null)tell()}
 let said='';
 function where(b){const g=b.r.S.find(g=>b.s<=g.s+g.n)||b.r.S.at(-1);let i=1;while(i<g.p.length-1&&g.C[i]<b.s-g.s)i++;const p=g.p[i];return D.N.reduce((m,n)=>Math.hypot(n[4]-p[0],n[5]-p[1])<Math.hypot(m[4]-p[0],m[5]-p[1])?n:m)[0]}
-const TO={VIA:'the city',CIV:'the city',BRI:'Waitematā',KRD:'Karanga-a-Hape',GRB:'Blockhouse Bay',NMS:'Newmarket',NMP:'Newmarket',MEO:'Pt Chevalier'};
-function tell(){const L=buses.filter(b=>b.led===sel);const s=L.length?L.slice(0,4).map(b=>{const to=b.r.to[b.way],n=b.r.c==='INN'?(b.way?'anticlockwise':'clockwise'):'to '+(!D.W&&b.r.c==='70'&&!b.way?'Waitematā':!D.W&&b.r.c==='70'?'Panmure and Botany':TO[to]||(D.N.find(n=>n[6]===to)||[to])[0]);return`<b>${b.r.n||(b.r.g===b.r.c.replace(/\D+$/,'')?b.r.c:b.r.g)}</b> near ${where(b)}, ${n}`+(b.occ?`, ${b.occ}`:'')}).join('<br>'):'Nothing at that light right now.';if(s!==said)$('say').innerHTML=said=s}
+const TO={VIA:'the city',CIV:'the city',BRI:'Waitematā',KRD:'Karanga-a-Hape',GRB:'Blockhouse Bay',NMS:'Newmarket',MEO:'Pt Chevalier'};
+function tell(){const L=buses.filter(b=>b.led===sel);const s=L.length?L.slice(0,4).map(b=>{const to=b.r.to[b.way],n=b.r.c==='INN'?(b.way?'anticlockwise':'clockwise'):'to '+(b.r.c==='70'&&!b.way?'Waitematā':b.r.c==='70'?'Panmure and Botany':TO[to]||(D.N.find(n=>n[6]===to)||[to])[0]);return`<b>${b.r.n||(b.r.g===b.r.c.replace(/\D+$/,'')?b.r.c:b.r.g)}</b> near ${where(b)}, ${n}`+(b.occ?`, ${b.occ}`:'')}).join('<br>'):'Nothing at that light right now.';if(s!==said)$('say').innerHTML=said=s}
 svg.addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let b=-1,m=1;D.L.forEach((l,i)=>{const q=Math.hypot(l[0]-p.x,l[1]-p.y)-(lit.has(i)?.35:only.size&&!only.has(GR[l[2]][0])?9:0);if(q<m){m=q;b=i}});if(b>=0){sel=b;tell()}});
 /* route buttons */
 $('routes').innerHTML='<button id="all" class="wide" aria-pressed="true">All routes <span id="n-all"></span></button>'+GR.map(([g,c])=>`<button data-g="${g}" class="${g.length>3?'wide':''}" style="--c:${c}" aria-pressed="false">${g}<span id="n-${g}"></span></button>`).join('');
@@ -68,16 +69,35 @@ function pick(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute(
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='all')only.clear();else only.has(b.dataset.g)?only.delete(b.dataset.g):only.add(b.dataset.g);pick()};
 /* day chart and controls */
 let bars=[],top=0;function chart(){shown=today;const cn=[];for(let m=300;m<1470;m+=15)cn.push(sched(m+7).length);if(!top){const k=kind;kind=0;for(let m=300;m<1470;m+=15)top=Math.max(top,sched(m+7).length);kind=k}$('hist').innerHTML=cn.map(v=>`<i style="height:${Math.max(3,Math.min(100,v/top*100))}%"></i>`).join('');bars=[...$('hist').children]}
-const DN=()=>{const n=['weekday','Saturday','Sunday'][kind];return follow?(hol?`Right now. It's ${hol}, so this uses the ${n} estimate`:`Right now, using the ${n} estimate`):`Replaying a ${n}, estimated`};
+const DN=()=>{const n=['weekday','Saturday','Sunday'][kind];return follow?(hol?`Right now. It's ${hol}, so buses run the ${n} timetable`:`Right now, from the ${n} timetable`):`Replaying a ${n}, from its timetable`};
 function ui(){document.body.classList.toggle('lv',!!live);$('play').textContent=follow?'Replay the day':playing?'Pause':'Play';$('now').textContent=follow?'Showing now':'Back to now';$('now').setAttribute('aria-pressed',follow);document.querySelectorAll('[data-d]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.d===kind));document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',!follow&&+b.dataset.s===speed));$('mode').textContent=live?live.msg:DN();for(const i of['play','time','now'])$(i).disabled=!!live}
 /* follow = the board keeps real time. Moving the slider, picking a speed or another day leaves it; "Now" comes back */
 $('play').onclick=()=>{if(follow){follow=false;t=300;speed=30;playing=true}else playing=!playing;ui();draw()};
 $('time').oninput=e=>{if(follow){follow=false;playing=false}t=+e.target.value;ui();draw()};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(follow){follow=false;t=Math.max(300,Math.min(1470,t))}speed=+b.dataset.s;playing=true;ui()});
 document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(follow&&+b.dataset.d!==kind){follow=false;playing=false;t=Math.max(300,Math.min(1470,t))}kind=+b.dataset.d;chart();ui();draw()});
-const goNow=()=>{follow=true;speed=1;playing=true;const k=dayKind(today=dayOf(Date.now()));xmas=today.endsWith('12-25');if(kind!==k.k||shown!==today)kind=k.k,chart();hol=k.h;t=nowMin()};
+const goNow=()=>{follow=true;speed=1;playing=true;const k=dayKind(today=dayOf(Date.now()));late=[5,6].includes(new Date(today+'T00:00:00Z').getUTCDay());if(kind!==k.k||shown!==today)kind=k.k,chart();hol=k.h;t=nowMin()};
 $('now').onclick=()=>{goNow();ui();draw()};
-function size(z,cx,cy){const p=$('pan'),x=cx??(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=cy??(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(6,z));svg.style.width=zoom*100+'%';p.style.maxHeight=zoom>1?Math.max(p.clientWidth*VB[3]/VB[2],Math.min(innerHeight*.62,560))+'px':'none';p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2;$('zo').disabled=zoom<=1;$('zi').disabled=zoom>=6}
+let full=false;
+/* how wide the whole map is at no zoom: the page's width, or in full screen as big as fits both ways */
+const fitW=()=>{const p=$('pan');return full?Math.min(p.clientWidth,p.clientHeight*VB[2]/VB[3]):p.clientWidth};
+function size(z,cx,cy){const p=$('pan'),x=cx??(p.scrollLeft+p.clientWidth/2)/p.scrollWidth,y=cy??(p.scrollTop+p.clientHeight/2)/p.scrollHeight;zoom=Math.max(1,Math.min(6,z));svg.style.width=full?Math.floor(zoom*fitW())+'px':zoom*100+'%';p.style.maxHeight=!full&&zoom>1?Math.max(p.clientWidth*VB[3]/VB[2],Math.min(innerHeight*.62,560))+'px':'none';p.scrollLeft=x*p.scrollWidth-p.clientWidth/2;p.scrollTop=y*p.scrollHeight-p.clientHeight/2;$('zo').disabled=zoom<=1;$('zi').disabled=zoom>=6}
+/* full screen: the map, the clock and a few buttons. Where the browser has no full screen (iPhone), the board fills the window instead.
+   The screen is kept awake while it is on, and the buttons fade after a few seconds without a touch */
+let was=1,awake=null,idle=0;
+const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement,
+  stir=()=>{document.body.classList.remove('idle');clearTimeout(idle);if(full)idle=setTimeout(()=>document.body.classList.add('idle'),4000)},
+  wake=async()=>{try{if(full&&!document.hidden){const w=await navigator.wakeLock.request('screen');if(full)awake=w;else w.release()}}catch{}},
+  fitFull=()=>{const p=$('pan'),w=fitW();size(w<700?Math.max(13.75*VB[2]/w,p.clientHeight>p.clientWidth?p.clientHeight/(w*VB[3]/VB[2]):1):1,.5,.33)};
+function setFull(on){if(on===full)return;if(on)was=zoom;full=on;document.body.classList.toggle('full',on);$('fs').setAttribute('aria-label',on?'Leave full screen':'Full screen');$('fst').textContent=on?'Exit':'Full screen';stir();
+  if(on){fitFull();wake()}else{if(awake)awake.release().catch(()=>{});awake=null;size(was,.5,.33)}}
+$('fs').onclick=()=>{if(full){setFull(false);if(fsOn())(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+  else{setFull(true);const e=document.documentElement,f=e.requestFullscreen||e.webkitRequestFullscreen;try{const r=f&&f.call(e);if(r&&r.catch)r.catch(()=>{})}catch{}}};
+for(const e of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(e,()=>{if(!fsOn())setFull(false)});
+addEventListener('keydown',e=>{stir();if(e.key==='Escape'&&full&&!fsOn())setFull(false)});
+for(const e of['pointermove','pointerdown'])addEventListener(e,stir,{passive:true});
+document.addEventListener('visibilitychange',wake);
+addEventListener('resize',()=>{if(full)fitFull()});
 $('zi').onclick=()=>size(zoom*1.5);$('zo').onclick=()=>size(zoom/1.5<1.2?1:zoom/1.5);
 let last=performance.now(),acc=0;
 (function loop(n){const dt=Math.min(1000,n-last);last=n;acc+=dt;if(follow&&!live){const d=dayOf(Date.now());if(d!==today){goNow();ui()}t=nowMin()}else if(playing&&!live){t+=dt/60000*speed;if(t>1470)t=300}if(acc>200){acc=0;if(playing||live)draw()}requestAnimationFrame(loop)})(last);
@@ -85,9 +105,9 @@ let last=performance.now(),acc=0;
 const KEY='busboard-at',KX=111320*Math.cos(36.885*Math.PI/180),GAP=30,DARK=120000,prev=new Map();let timer,lastOk=0,wait=GAP,busy=false;
 const kept=()=>{try{return localStorage.getItem(KEY)||''}catch{return''}};let key=kept();
 const OCC=['empty','plenty of seats','a few seats','standing room','very full','full','not taking passengers'],OCN=['EMPTY','MANY_SEATS_AVAILABLE','FEW_SEATS_AVAILABLE','STANDING_ROOM_ONLY','CRUSHED_STANDING_ROOM_ONLY','FULL','NOT_ACCEPTING_PASSENGERS'];
-const BY=new Map(D.V.map(r=>[r.c,r]));for(const c in D.A||{})BY.get(c).also=D.A[c].map(k=>BY.get(k));for(const[a,b]of[['27T','27H'],['67','67A'],['CITYLINK','CTY'],['INNERLINK','INN'],['OUTERLINK','OUT'],['TAMAKILINK','TMK']])if(!BY.has(a)&&BY.has(b))BY.set(a,BY.get(b));
+const BY=new Map(D.V.map(r=>[r.c,r]));for(const[a,b]of[['27T','27H'],['67','67A'],['CITYLINK','CTY'],['INNERLINK','INN'],['OUTERLINK','OUT'],['TAMAKILINK','TMK']])if(!BY.has(a)&&BY.has(b))BY.set(a,BY.get(b));
 /* the nearest point on the bus's own route, and which way it is heading; more than 200 m away = not on this board */
-function fix(R,p,h){let best=null;for(const r of R.also||[R])for(const g of r.S)for(let i=1;i<g.p.length;i++){const a=g.p[i-1],c=g.p[i],l=g.C[i]-g.C[i-1];if(!l)continue;const f=Math.max(0,Math.min(1,((p[0]-a[0])*(c[0]-a[0])+(p[1]-a[1])*(c[1]-a[1]))/l/l)),d=hyp(p,[a[0]+f*(c[0]-a[0]),a[1]+f*(c[1]-a[1])]);if(d>=200)continue;const dot=(h[0]*(c[0]-a[0])+h[1]*(c[1]-a[1]))/l/Math.hypot(...h),cost=d+(1-Math.abs(dot))*60;if(!best||cost<best.cost)best={r,cost,s:g.s+g.C[i-1]+f*l,way:dot>=0?0:1}}return best}
+function fix(R,p,h){let best=null;const r=R;for(const g of r.S)for(let i=1;i<g.p.length;i++){const a=g.p[i-1],c=g.p[i],l=g.C[i]-g.C[i-1];if(!l)continue;const f=Math.max(0,Math.min(1,((p[0]-a[0])*(c[0]-a[0])+(p[1]-a[1])*(c[1]-a[1]))/l/l)),d=hyp(p,[a[0]+f*(c[0]-a[0]),a[1]+f*(c[1]-a[1])]);if(d>=200)continue;const dot=(h[0]*(c[0]-a[0])+h[1]*(c[1]-a[1]))/l/Math.hypot(...h),cost=d+(1-Math.abs(dot))*60;if(!best||cost<best.cost)best={r,cost,s:g.s+g.C[i-1]+f*l,way:dot>=0?0:1}}return best}
 /* the time by the feed's own clock, so a device set wrong still works, and a feed that has stopped moving still grows old */
 let head=0,headAt=0;const feedNow=j=>{const h=Number((j.response||j).header?.timestamp);if(!(h>1e9&&h<1e11))return Date.now()/1000;if(h!==head){head=h;headAt=Date.now()}return head+(Date.now()-headAt)/1000};
 function read(E,now){const out=[],seen=new Set(),newest=new Map();let unsure=0;
@@ -116,8 +136,8 @@ async function poll(){
   catch{if(live===me){const old=Date.now()-lastOk>DARK;if(old)live.buses=[];live.msg=old?'No live data, so the lights are off':'Live from Auckland Transport';say(old?"Can't reach Auckland Transport, so the lights are off. Still trying.":"The last update didn't arrive, so this is the one before. Trying again.")}}
   finally{busy=false;if(live&&live!==me)poll();else if(live){ui();draw();clearTimeout(timer);if(!document.hidden)timer=setTimeout(poll,wait*1000)}}}
 document.addEventListener('visibilitychange',()=>{if(live&&!document.hidden){if(Date.now()-lastOk>DARK)live.buses=[];clearTimeout(timer);draw();poll()}});
-function stop(){live=null;clearTimeout(timer);$('lx').hidden=true;$('lf').hidden=false;$('atkey').hidden=!!key;say(key?'Showing the timetable estimate.':'To see real buses and trains, paste your Auckland Transport key. It stays in this browser.');ui();draw()}
+function stop(){live=null;clearTimeout(timer);$('lx').hidden=true;$('lf').hidden=false;$('atkey').hidden=!!key;say(key?'Showing the timetable.':'To see real buses, paste your Auckland Transport key. It stays in this browser.');ui();draw()}
 function go(){lastOk=Date.now();wait=GAP;live={buses:[],msg:'Connecting'};$('lx').hidden=false;$('lf').hidden=true;$('atkey').value='';sel=null;clearTimeout(timer);say('Connecting to Auckland Transport.');ui();draw();poll()}
 $('lf').onsubmit=e=>{e.preventDefault();const k=$('atkey').value.trim();if(k){key=k;try{localStorage.setItem(KEY,k)}catch{}}if(key)go();else say('Paste your key first.')};$('lx').onclick=stop;
-if(follow)goNow();else chart();ui();pick();key?go():stop();size(zoom,AREA[2],AREA[3]);requestAnimationFrame(()=>size(zoom,AREA[2],AREA[3]));
+if(follow)goNow();else chart();ui();pick();key?go():stop();size(zoom,.5,.33);requestAnimationFrame(()=>size(zoom,.5,.33));
 }

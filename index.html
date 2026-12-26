@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en-NZ"><head><meta charset="utf-8">
-<title>Auckland transit board</title>
+<title>Isthmus bus board</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self' https://api.at.govt.nz; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
 <meta name="robots" content="noindex">
@@ -8,13 +8,12 @@
 <link rel="icon" href="icons/icon.svg">
 <link rel="stylesheet" href="board.css">
 </head><body><main>
-<header><div><h1>Auckland transit board</h1><p id="mode"></p></div><div id="clock"></div></header>
-<nav id="tabs" aria-label="Parts of the network"></nav>
+<header><div><h1>Isthmus bus board</h1><p id="mode"></p></div><div id="clock"></div></header>
 <section class="live" id="live"><p id="lst"></p>
 <form id="lf"><input id="atkey" type="password" autocomplete="off" aria-label="Auckland Transport API key" placeholder="Auckland Transport key"><button id="lgo">Show live</button></form><button type="button" id="lx" hidden>Timetable view</button></section>
-<div class="wrap"><div id="pan" tabindex="0" aria-label="Board, scroll to move around"><svg id="board" role="img" aria-label="Circuit-board map of the routes with a light for each bus and train"></svg></div>
+<div class="wrap"><div id="pan" tabindex="0" aria-label="Board, scroll to move around"><svg id="board" role="img" aria-label="Circuit-board map of the routes with a light for each bus"></svg></div>
 </div>
-<div class="under"><p id="say" aria-live="polite">Tap any light to see what is there.</p><div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div>
+<div class="under"><p id="say" aria-live="polite">Tap any light to see which bus it is.</p><div class="tools"><button id="fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span id="fst">Full screen</span></button><div class="zoom"><button id="zo" aria-label="Zoom out">−</button><button id="zi" aria-label="Zoom in">+</button></div></div></div>
 <div id="routes" role="group" aria-label="Show only these routes"></div>
 <p id="nil" hidden>Nothing is running at this hour. Press "Replay the day" to see a busy one.</p>
 <div id="hist" aria-hidden="true"></div>
@@ -22,13 +21,16 @@
 <div class="hrs"><span style="left:0">5am</span><span style="left:25.6%">10am</span><span style="left:51.3%">3pm</span><span style="left:76.9%">8pm</span></div>
 <div class="bar"><button id="play">Pause</button><div class="grp" role="group" aria-label="Speed"><button data-s="1">1×</button><button data-s="30">30×</button><button data-s="120">120×</button></div><button id="now">Back to now</button><div class="grp" role="group" aria-label="Kind of day"><button data-d="0">Weekday</button><button data-d="1">Saturday</button><button data-d="2">Sunday</button></div></div>
 
-<section class="spec"><h2>About this board</h2><dl>
-<div><dt>Six parts</dt><dd>Rapid transit has the three train lines and the rapid buses, laid out like Auckland Transport's rapid transit map. The other five hold every frequent bus route on Auckland Transport's list, by area. This is a personal project, not an Auckland Transport site.</dd></div>
-<div><dt>Live or estimated</dt><dd>Live view shows each bus and train where Auckland Transport last reported it. Timetable view is an estimate. Central uses Auckland Transport's weekday first and last trips, typical gaps and trip times, and the full timetable for the 24B and 24R. The other parts use rounder guesses, so don't plan a trip with them. Saturday and Sunday are worked out from the weekday: no peak extras, a later start, and an earlier finish on Sunday. Public holidays use Sunday. Closures aren't known here.</dd></div>
-<div><dt>A diagram, like a train map</dt><dd>Every line is straight or at 45°, and each route keeps its own colour and its own place beside the others. Busy places are drawn larger, and side-by-side one-way streets are drawn as one. Distances are stretched, but places keep their real order. Buses are matched to Auckland Transport's own route lines from 20 December 2026.</dd></div>
-<div><dt>One row of lights per route</dt><dd>Lights sit in step across lines that run side by side, with none where lines cross. Vehicles going both ways share them. A white ring means two or more. Stops joined in white are one interchange: a bus there fills its line's circle with colour, white in the middle. Pick a route and arrows show which way each one is heading.</dd></div>
-<div><dt>What's left out</dt><dd>Routes that are not frequent, peak-only expresses such as the 72X, and ferries. The 18 is on Central. At weekday peaks the Onehunga line turns back at Maungawhau.</dd></div>
-<div><dt>Rapid buses</dt><dd>On Rapid transit, a pale core marks a bus line. Solid lines are trains.</dd></div>
+<section class="spec"><h2>How to read it</h2><dl>
+<div><dt>Each lit dot is a bus</dt><dd>It sits on its route's line, at the dot nearest to where the bus is. A white ring means two or more buses are there.</dd></div>
+<div><dt>White circles are places to change</dt><dd>Joined circles mean you can walk between those routes. A bus stopped there fills its route's circle.</dd></div>
+<div><dt>Pick a route</dt><dd>Tap a number to see only that route. Arrows then show which way each bus is going. Tap any lit dot for its destination.</dd></div>
+</dl><h2>How accurate it is</h2><dl>
+<div><dt>Without a key: the timetable</dt><dd>Buses are placed where Auckland Transport's timetable says they should be, for weekdays, Saturdays, Sundays and public holidays. It doesn't know about late or cancelled buses, or detours.</dd></div>
+<div><dt>With a key: real buses</dt><dd>Paste your Auckland Transport key to see where each bus last reported itself, updated every 30 seconds.</dd></div>
+<div><dt>The Link buses</dt><dd>Auckland Transport only says how often the City, Inner and OuterLink run, so those three are spaced evenly.</dd></div>
+<div><dt>A diagram, not a street map</dt><dd>Lines are straightened and distances stretched to make it readable. Places keep their real order along each route.</dd></div>
+<div><dt>What's on it</dt><dd>Every all-day frequent bus route on the isthmus. Timetables were read on 27 December 2026. This is a personal project, not an Auckland Transport site.</dd></div>
 </dl></section>
 </main>
-<script src="start.js"></script></body></html>
+<script src="network.js"></script><script src="days.js"></script><script src="board.js"></script></body></html>

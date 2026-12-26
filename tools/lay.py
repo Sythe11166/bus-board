@@ -3,7 +3,7 @@ import json,math,random
 from net import *
 ST=.42
 def ang(a,b):return round(math.degrees(math.atan2(b[1]-a[1],b[0]-a[0])))%360
-ORD=list(dict.fromkeys(r[1] for r in R)) if AREA!='isthmus' else ['CityLink','20','18','22','24','25','64','27','30','InnerLink','OuterLink','70','75','76','TāmakiLink','65','66','67','68','74']
+ORD=['CityLink','20','18','22','24','25','64','27','30','InnerLink','OuterLink','70','75','76','TāmakiLink','65','66','67','68','74']
 P={k:[p for i,p in enumerate(drawn(k)) if i==0 or p!=drawn(k)[i-1]] for k in E}
 var=[(r[0],r[1],[edge(a,b) for a,b in zip(r[3].split(),r[3].split()[1:])]) for r in R]
 on={k:sorted({g for _,g,s in var for e,_ in s if e==k},key=ORD.index) for k in E}
@@ -40,10 +40,9 @@ def cp(i):
     return 0 if t==0 or s*t>0 else 9
 def ck(k):
     q=0
-    if AREA!='isthmus':pass
     elif set(k.split('-')) in ({'BRI','CIV'},{'CIV','KRD'}):   # CityLink keeps west of the 18 on Queen St: it turns west at Waitematā
         a,b=P[k][0],P[k][-1];q=40 if (b[1]-a[1])*(lane[k]['CityLink']-lane[k]['18'])<0 else 0
-    if AREA=='isthmus' and set(k.split('-'))=={'ONE','CHU'}:q=40 if (P[k][-1][0]-P[k][0][0])*(lane[k]['67']-lane[k]['74'])<0 else 0   # the 67 turns off south
+    if set(k.split('-'))=={'ONE','CHU'}:q=40 if (P[k][-1][0]-P[k][0][0])*(lane[k]['67']-lane[k]['74'])<0 else 0   # the 67 turns off south
     v=sorted(lane[k].values());gap=sum(b-a-1 for a,b in zip(v,v[1:]));return q+gap*2.5+abs(sum(v)/len(v))*.7
 tot=lambda ks:sum(cs(i) for i in {i for k in ks for i in S_of[k]})+sum(cp(i) for i in {i for k in ks for i in P_of[k]})+sum(ck(k) for k in ks)
 import os,sys

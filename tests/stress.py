@@ -4,19 +4,15 @@ also logs "due to access control checks" whenever a request is cut off, on purpo
 import asyncio,json,math,os,random,re,subprocess,sys,threading,time,functools,http.server as H
 from playwright.async_api import async_playwright
 R=os.path.dirname(os.path.dirname(os.path.abspath(__file__)));ENG=os.environ.get('ENGINE','chromium')
-AREA=os.environ.get('AREA','');FULL=AREA in('central','rapid')      # the others share the same code: the whole day, tapping and screens are enough
-if not AREA:
-  no=[a for a in('central','rapid','north','west','south','waiheke') if print('=== '+a,flush=True) or subprocess.run([sys.executable,__file__],env={**os.environ,'AREA':a}).returncode]
-  print('stress FAILED: '+', '.join(no) if no else 'stress ok');sys.exit(bool(no))
-D=json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+('/network.js' if AREA=='central' else f'/areas/{AREA}.js'),encoding='utf8').read(),re.S)[1])
+D=json.loads(re.search(r'BUS_BOARD=(.*);\s*$',open(R+'/network.js',encoding='utf8').read(),re.S)[1])
 class Q(H.SimpleHTTPRequestHandler):
   def log_message(s,*a):pass
 srv=H.ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Q,directory=R));threading.Thread(target=srv.serve_forever,daemon=True).start()
-URL='http://127.0.0.1:%d/#%s'%(srv.server_port,AREA);K=111320*math.cos(math.radians(36.885));rnd=random.Random(11);bad=[];er=[]
+URL='http://127.0.0.1:%d/'%srv.server_port;K=111320*math.cos(math.radians(36.885));rnd=random.Random(11);bad=[];er=[]
 def check(n,ok,x=''):
   print(('  ok   ' if ok else '  BAD  ')+n,x,flush=True)
   if not ok:bad.append(n)
-RT=[(r['c'],[q for s in r['s'] for q in s[2]]) for r in D['V'] if not r.get('n')]
+RT=[(r['c'],[q for s in r['s'] for q in s[2]]) for r in D['V']]
 def at(P,s):
   for a,c in zip(P,P[1:]):
     l=math.dist(a,c)
@@ -57,7 +53,7 @@ async def main():
     lights="""()=>{const L=new Set(BUS_BOARD.L.map(l=>l[0]+' '+l[1]));const B=[...document.querySelectorAll('#board .bus')];return[B.length,B.every(b=>{const c=b.lastChild;return L.has(c.getAttribute('cx')+' '+c.getAttribute('cy'))}),document.getElementsByTagName('*').length]}"""
     wrap=lambda E,head=None:{'response':{'header':{'timestamp':head or time.time()},'entity':E}}
 
-    if FULL:
+    if 1:
       print('1. broken and hostile data');S['f']=lambda:wrap(good());g=await page();await g.fill('#atkey','k');await g.click('#lgo')
       for _ in range(100):
         if await num(g)>100:break
@@ -115,7 +111,7 @@ async def main():
     for k,nm in((1,'Saturday'),(2,'Sunday')):
       z=await g.evaluate("""k=>{document.querySelector(`[data-d="${k}"]`).click();const e=document.getElementById('time'),o=[];for(let m=300;m<=1470;m+=15){e.value=m;e.dispatchEvent(new Event('input'));o.push([m,+document.getElementById('n-all').textContent])}return o}""",k);day=[n for m,n in z if 450<=m<=1110];check(nm+': buses all day, steady, none before 5:30am',min(day)>0 and max(day)<=peak[0] and max(day)<=min(day)*1.6+3 and z[0][1]<=3,(min(day),max(day)))
     await g.click('[data-d="0"]')
-    gone=await g.evaluate("""()=>BUS_BOARD.V.map(r=>[r.c,r.t.map(T=>T.length)]).filter(q=>q[1].some(n=>!n)).map(q=>q[0])""");check('every service has trips both ways',not gone,gone)
+    gone=await g.evaluate("""()=>BUS_BOARD.V.map(r=>[r.c,r.t.flatMap(k=>k===1?[1]:k.map(T=>T.length))]).filter(q=>q[1].some(n=>!n)).map(q=>q[0])""");check('every service has trips both ways',not gone,gone)
     lost=await g.evaluate("""()=>BUS_BOARD.V.filter(r=>r.s.some(([,,p])=>p.length<2||p.flat().some(n=>!Number.isFinite(n)))).map(r=>r.c)""");check('every service has a full road line',not lost,lost)
 
     print('5. random tapping');n0=len(er)
@@ -127,7 +123,7 @@ async def main():
     check('tapping any lit light says which bus it is',miss[1]==0,f'{miss[0]} tapped, {miss[1]} silent');await g.context.close()
 
     print('6. slow device')
-    if ENG=='chromium' and FULL:
+    if ENG=='chromium':
       g=await page(390,844,'',device_scale_factor=3);cdp=await g.context.new_cdp_session(g);await cdp.send('Emulation.setCPUThrottlingRate',{'rate':6});await g.click('[data-s="120"]')
       f=await g.evaluate("""()=>new Promise(r=>{const o=[];let l=performance.now();const s=l;(function k(n){o.push(n-l);l=n;n-s<8000?requestAnimationFrame(k):r(o.slice(3).sort((a,b)=>a-b))})(l)})""")
       check('phone six times slower, fastest speed: stays smooth',f[int(len(f)*.95)]<50 and f[-1]<250,f'middle frame {f[len(f)//2]:.0f} ms, slowest 5% from {f[int(len(f)*.95)]:.0f} ms, worst {f[-1]:.0f} ms');await g.context.close()
@@ -137,7 +133,7 @@ async def main():
       for zoomed in(0,1):
         g=await page(w,h,'')
         if zoomed:await g.add_style_tag(content='html{font-size:200%}body{font-size:200%}')if 0 else await g.evaluate("document.body.style.fontSize='24px'")
-        r=await g.evaluate("""()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button,#tabs a,input:not([type=range])')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.textContent||b.id),[...document.querySelectorAll('button,#tabs a,h1,p,dt,dd,#clock')].filter(b=>b.offsetParent&&(b.scrollWidth>b.clientWidth+1)&&getComputedStyle(b).display!=='inline').map(b=>b.id||b.textContent.slice(0,30))]""")
+        r=await g.evaluate("""()=>[document.documentElement.scrollWidth-innerWidth,[...document.querySelectorAll('button,input:not([type=range])')].filter(b=>b.offsetParent&&(b.offsetHeight<44||b.offsetWidth<44)).map(b=>b.textContent||b.id),[...document.querySelectorAll('button,h1,p,dt,dd,#clock')].filter(b=>b.offsetParent&&(b.scrollWidth>b.clientWidth+1)&&getComputedStyle(b).display!=='inline').map(b=>b.id||b.textContent.slice(0,30))]""")
         if r[0]>0:wide.append((w,h,zoomed,r[0]))
         if r[1] and not zoomed:small.append((w,h,r[1][:3]))
         if r[2]:cut.append((w,h,zoomed,r[2][:3]))
@@ -150,5 +146,5 @@ async def main():
     g=await page(1188,863,'',reduced_motion='reduce');check('Reduce Motion: starts still',await g.inner_text('#play')=='Replay the day')
     con=await g.evaluate("""()=>{const L=c=>{const q=c.match(/[\\d.]+/g).slice(0,3).map(v=>(v/=255)<=.03928?v/12.92:((v+.055)/1.055)**2.4);return .2126*q[0]+.7152*q[1]+.0722*q[2]},bg=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor;if(!/, 0\\)|transparent/.test(c))return c}return'rgb(255,255,255)'};return[...document.querySelectorAll('h1,h2,p,dt,dd,button,span,#clock,small')].filter(e=>e.offsetParent&&e.textContent.trim()&&!e.disabled).map(e=>{const a=L(getComputedStyle(e).color),b=L(bg(e));return[+((Math.max(a,b)+.05)/(Math.min(a,b)+.05)).toFixed(1),e.textContent.slice(0,20)]}).filter(q=>q[0]<4.5)}""");check('all page text easy to read (4.5:1 or better)',not con,con[:3])
     check('no page or security errors all the way through',not er,sorted(set(er))[:3]);await b.close()
-  print(AREA+' ok' if not bad else AREA+' FAILED: '+'; '.join(bad));sys.exit(bool(bad))
+  print('stress ok' if not bad else 'stress FAILED: '+'; '.join(bad));sys.exit(bool(bad))
 asyncio.run(main())

@@ -193,7 +193,11 @@ TRIM={('30','CIV'):1.5,('CityLink','KRD'):.8,('25','CIV'):1.1,('18','BRI'):1,('2
 TRIM1={'67B':(.7,1)}   # and for one variant only
 # INTERCHANGES are laid out by hand: the exact spot of every line's stop, so stops touch or sit in one straight run (level, upright or at 45
 # degrees) and no link needs a bend. A line that finishes there is made longer or shorter along its own straight to reach its stop
-HUBS={'WYN':[('20',13.16,1.6),('75',13.58,1.6),('CityLink',14,1.6)],
+HUBS={'CIV':[('OuterLink',19.2,7.58),('75',19.2,8.0),('25',19.2,8.42),('24',19.2,8.84),('22',19.2,9.26),('18',18,8.42),('CityLink',17.58,8.42),('30',18.42,10.04)],
+'UNI':[('22',20.74,9.9),('24',21.16,9.9),('25',21.58,9.9),('75',22,9.9),('27',22.42,9.9),('70',22.84,9.9)],
+'UN2':[('OuterLink',22,7.58),('27',22.42,7.58),('70',22.84,7.58)],      # University's other stops, on Wellesley St
+'KR2':[('InnerLink',20.32,11.58),('22',20.74,11.58),('24',21.16,11.58),('25',21.58,11.58),('30',20.32,12)],      # Karanga-a-Hape's Symonds St end
+'WYN':[('20',13.16,1.6),('75',13.58,1.6),('CityLink',14,1.6)],
 'BRI':[('TāmakiLink',22.123,3.283),('76',22.42,3.58),('InnerLink',22.42,4.42),('27',22.42,6.212),('70',22.84,6.212),('18',19.788,6.212),('CityLink',19.491,5.915)],
 'GLI':[('65',47.58,17),('75',48,17),('TāmakiLink',48.42,17),('76',48.84,17),('74',48.42,17.42)],
 'NLY':[('18',-7.42,29.6),('22',-7,29.6),('67',-6.58,29.6),('24',-7,31),('68',-7,32.4)],
@@ -212,4 +216,6 @@ def fixlanes(lane):
         k=k if k in lane else '-'.join(k.split('-')[::-1]);w=next(q for q in lane if set(q.split('-'))=={'WKS','WKW'});same=(k.split('-')[1]=='WKW' or k in('TKG-HLL','HLL-HBO'))==(w.split('-')[1]=='WKW');assert list(lane[k])==['27'],k;lane[k]['27']=lane[w]['27']*(1 if same else -1)
 SH={'CityLink':'City','InnerLink':'Inner','OuterLink':'Outer','TāmakiLink':'Tāmaki'}
 LOOP='INN'
-ALSO={}
+# places where lines pass each other and you can change between them (within about 200 m in real life): build.py works out where each stop goes
+MEET={'AVO':['18','22','67'],'BDO':['25','64','65'],'BHB':['25','68'],'BMK':['30','65'],'GRL':['65','70'],'HOS':['InnerLink','70','75'],'GLY':['18','20'],'HBO':['27','68'],'KRD':['InnerLink','18','CityLink'],'KGL':['20','22','24'],
+'WSP':['18','65'],'MDB':['65','75'],'MTA':['22','66','OuterLink'],'MEV':['27','64'],'DMA':['25','66'],'PRN':['InnerLink','OuterLink'],'PTC':['66','OuterLink','18'],'ROY':['30','66'],'TKG':['27','66'],'TLP':['20','InnerLink','OuterLink'],'OWA':['24','66']}

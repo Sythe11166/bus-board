@@ -1,10 +1,10 @@
-# The area being drawn (AREA=north python3 build.py; the isthmus when not given): its own file holds the streets, services and layout, this one the shared geometry
+# The board's streets, services and layout come from isthmus.py; the geometry they share is here
 import json,math,os
-AREA=os.environ.get('AREA','isthmus');LANES='lane.json' if AREA=='isthmus' else f'lane_{AREA}.json';HUBAT=[]
+LANES='lane.json'
 K=111320*math.cos(math.radians(36.885));M=111320
 m=lambda p:((p[0]-174.77)*K,(p[1]+36.885)*M);d=math.dist
 L=lambda P:sum(d(a,b) for a,b in zip(P,P[1:]))
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),AREA+'.py'),encoding='utf8').read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'isthmus.py'),encoding='utf8').read())
 def edge(a,b):
     if f'{a}-{b}' in E:return f'{a}-{b}',1
     if f'{b}-{a}' in E:return f'{b}-{a}',-1
