@@ -33,7 +33,7 @@ The earlier version with six parts of the network (trains, North, West, South an
 3. No light on a crossing (unless it is an interchange), and none hidden by a route number.
 4. Every line finishes in a round end holding a light, clear of other lines.
 5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and one straight link joins any that sit apart, never bent and always centre to centre (the spots are set by hand in `HUBS`, or found by build.py for `MEET`). A bus there is the same symbol as anywhere else (its colour round a white centre, a white ring for two or more), filling the bead.
-6. A place name sits beside a line that stops there, and touches nothing.
+6. A place name sits beside a line that stops there, and touches nothing. A yellow badge marks the places in `TRAIN` (tools/isthmus.py), where a train station is about 300 m away at most.
 7. Route labels sit beside their line, spread evenly along it, about as far apart as the 22's, never over a corner, a fork or another line.
 
 ## Changing a route

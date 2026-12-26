@@ -6,7 +6,7 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let t=450,speed=1,playing=true,follow=true,kind=0,hol='',today='',shown='',late=false,only=new Set(),live=null,sel=null,zoom=innerWidth<760?3.6:1,buses=[];
 const el=(n,a,p=svg)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);p.append(e);return e};
 /* services: real road length, then the streets each runs along in order, then its route's lights in order */
-const GR=D.G,VB=[-13,-2,68,42];
+const GR=D.G,VB=[-14,-2,73.5,45];
 for(const r of D.V){r.id=r.g;r.g=GR[r.g][0];let s=0;r.S=r.s.map(([e,o,p])=>{let c=0;const C=p.map((q,i)=>i?c+=hyp(q,p[i-1]):0),g={e,o,s,n:c,p,C};s+=c;return g});r.len=s;
   r.leds=r.S.flatMap(g=>D.L.flatMap((l,i)=>l[2]===r.id&&l[3]===g.e?[[i,g.s+(g.o>0?l[4]:1-l[4])*g.n,g.o]]:[])).sort((a,b)=>a[1]-b[1])}
 /* s = metres from the outer end; one row of lights serves both ways */
@@ -27,7 +27,9 @@ const HS=[],HUBL=new Set(D.H.flatMap(h=>h[1].map(m=>m[0]+' '+m[1])));
 for(const[,m,w,t]of D.H){for(const c of['edge','in']){if(t)el('path',{class:c+' link',d:t},HB);if(w)el('path',{class:c+' neck',d:w},HB);for(const[x,y,i]of m){const b=el('path',{class:c+' stop',d:`M${x} ${y}h0`},HB);if(c==='in')HS.push([i,b])}}
   for(const[x,y,i]of m)HS.push([i,el('circle',{cx:x,cy:y,r:.13,class:'at',fill:GR[i][1]},HB)])}
 const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{x:x-w/2,y:y-h/2,width:w,height:h,rx:h*.3,fill:GR[i][1]},g);T(x,y+.26,s,'middle',.72,g);return[i,g]});
-for(const[s,x,y,a]of D.N)T(x,y,s,a,.8,names);
+/* names, with a train badge beside the ones where you can change to one: the title's bus badge, for trains (our own drawing too) */
+const TRAIN=['M12 2.6C7.4 2.6 5 4.6 5 8V15.2A3 3 0 0 0 8 18.2H16A3 3 0 0 0 19 15.2V8C19 4.6 16.6 2.6 12 2.6ZM10 4.7H14A.75 .75 0 0 1 14 6.2H10A.75 .75 0 0 1 10 4.7ZM8.3 7.6H15.7A1.2 1.2 0 0 1 16.9 8.8V11A1.2 1.2 0 0 1 15.7 12.2H8.3A1.2 1.2 0 0 1 7.1 11V8.8A1.2 1.2 0 0 1 8.3 7.6ZM8.5 14A1.15 1.15 0 1 0 8.5 16.3A1.15 1.15 0 1 0 8.5 14ZM15.5 14A1.15 1.15 0 1 0 15.5 16.3A1.15 1.15 0 1 0 15.5 14Z','M8.3 19.2H10.5L9.9 20H14.1L13.5 19.2H15.7L18 22.2H15.8L15.2 21.4H8.8L8.2 22.2H6Z'];
+for(const[s,x,y,a,,,,,tr]of D.N){T(x,y,s,a,.8,names);if(tr){const g=el('g',{class:'tr',transform:`translate(${tr} ${y-.28})`},names);el('circle',{r:.48,fill:'#f9ea07'},g);const b=el('g',{transform:'scale(.0335) translate(-12 -12.3)',fill:'#03192e'},g);for(const d of TRAIN)el('path',{d,'fill-rule':'evenodd'},b)}}
 /* timetable */
 function progress(q,m){const x=m-q[0];if(x<0||x>q[1])return null;if(!q[2])return x/q[1];for(let i=1;i<q[2].length;i++)if(x<=q[2][i][0]){const a=q[2][i-1],b=q[2][i];return a[1]+(x-a[0])/(b[0]-a[0]||1)*(b[1]-a[1])}return 1}
 /* each service's trips for the kind of day being shown. After a Friday or Saturday some routes also run at 1am, 2am and 3am */

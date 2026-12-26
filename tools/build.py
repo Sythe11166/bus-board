@@ -359,6 +359,7 @@ Z=.8;STOPS={k:{r[1] for r in R if k in r[3].split()} for k,_ in NAMES};where={};
 spotof=lambda k:ALONG[k][0] if k in ALONG else (N[k]['x'],N[k]['y'])
 gap=lambda b,q:math.hypot(max(b[0]-q[0],0,q[0]-b[2]),max(b[1]-q[1],0,q[1]-b[3]))
 def spots(k,w):        # every way a name could sit, best first
+    H=ICO/2 if k in TRAIN else .29
     c=spotof(k);A=[q[:2] for q in hubs[k][0]] if k in hubs else [onroute(g,c) for g in STOPS[k]];o=[]
     near_=[q for q in samp if min(abs(q[0]-a[0]) for a in A)<w+3 and min(abs(q[1]-a[1]) for a in A)<4];rn=[q for q in rims if min(abs(q[0]-a[0]) for a in A)<w+3 and min(abs(q[1]-a[1]) for a in A)<4]
     mine=[q for q in near_ if q[2] in STOPS[k] and d(q[:2],c)<4]
@@ -366,18 +367,20 @@ def spots(k,w):        # every way a name could sit, best first
         for dx,dy in((0,-1),(0,1),(1,0),(-1,0),(1,-1),(-1,-1),(1,1),(-1,1)):
             for r in [.3+.1*n for n in range(16)]:
                 for sl in [.3*n for n in range(-7,8)]:
-                    X=a[0]+dx*(r+w/2)+(sl if dx==0 else 0);Y=a[1]+dy*(r+.29)+(sl*.6 if dy==0 else 0);b=(X-w/2,Y-.29,X+w/2,Y+.29)
+                    X=a[0]+dx*(r+w/2)+(sl if dx==0 else 0);Y=a[1]+dy*(r+H)+(sl*.6 if dy==0 else 0);b=(X-w/2,Y-H,X+w/2,Y+H)
                     hit=sum(b[0]-.25<q[0]<b[2]+.25 and b[1]-.24<q[1]<b[3]+.24 for q in near_)+sum(b[0]-.18<q[0]<b[2]+.18 and b[1]-.18<q[1]<b[3]+.18 for q in rn)
                     own=min(gap(b,q) for q in (RIM[k] if k in hubs else mine));other=min((gap(b,q) for q in near_ if q[2] not in STOPS[k]),default=9)
                     s=hit*20+min(gap(b,q) for q in A)*9+own*6+abs(sl)*1.2+(1 if dx and dy else 0)+(12 if other<own+.12 and k not in hubs else 0)
                     o.append((s,X,Y,b,hit,round(own,2),round(other,2)))
     o.sort(key=lambda v:v[0]);return o[:400]
 CW={' ': 0.252, '-': 0.46, 'A': 0.728, 'B': 0.659, 'C': 0.737, 'E': 0.605, 'G': 0.749, 'H': 0.746, 'I': 0.277, 'K': 0.703, 'L': 0.565, 'M': 0.922, 'N': 0.759, 'O': 0.769, 'P': 0.645, 'Q': 0.773, 'R': 0.652, 'S': 0.65, 'T': 0.66, 'U': 0.736, 'W': 1.02, 'a': 0.574, 'b': 0.624, 'c': 0.583, 'd': 0.624, 'e': 0.591, 'f': 0.389, 'g': 0.625, 'h': 0.612, 'i': 0.262, 'k': 0.569, 'l': 0.262, 'm': 0.9, 'n': 0.612, 'o': 0.609, 'p': 0.624, 'r': 0.397, 's': 0.549, 't': 0.353, 'u': 0.612, 'v': 0.587, 'w': 0.839, 'y': 0.588, 'ā': 0.574, 'Ō': 0.769,'D':.722,'F':.588,'J':.58,'V':.728,'X':.72,'Y':.713,'Z':.652,'j':.262,'q':.624,'x':.569,'z':.566,'ē':.591,'ī':.262,'ō':.609,'ū':.612,'Ā':.728,'Ē':.605,'Ī':.277,'Ū':.736,"'":.326,'/':.379,'0':.65}   # letter widths in Inter SemiBold
-CH={k:spots(k,sum(CW[ch] for ch in t)*Z) for k,t in NAMES}
-over=lambda b,c:not(b[2]+.3<c[0] or b[0]>c[2]+.3 or b[3]+.12<c[1] or b[1]>c[3]+.12)
+ICO=.96;TW={k:sum(CW[ch] for ch in t)*Z for k,t in NAMES};CH={k:spots(k,TW[k]+(ICO+.22 if k in TRAIN else 0)) for k,t in NAMES}      # room for the train beside the name
+for k,(x,y) in PUTN.items():
+    w=TW[k]+(ICO+.22 if k in TRAIN else 0);CH[k]=[(-99,x+w/2,y,(x,y-ICO/2,x+w,y+ICO/2),0,.3,1)]
+over=lambda b,c:not(b[2]+.3<c[0] or b[0]>c[2]+.3 or b[3]+.3<c[1] or b[1]>c[3]+.3)
 for _ in range(4):     # settle them against each other
     for k,t in sorted(NAMES,key=lambda n:-CH[n[0]][0][0]):where[k]=min(CH[k],key=lambda v:v[0]+60*sum(over(v[3],where[q][3]) for q in where if q!=k))
-lab=[[k,t,round(where[k][1],2),round(where[k][2]+.28,2),'middle'] for k,t in NAMES];boxes=[(b[0]-.25,b[1]-.08,b[2]+.25,b[3]+.08) for b in (where[k][3] for k,_ in NAMES)]
+lab=[[k,t,round(where[k][3][0]+TW[k]/2,2),round(where[k][2]+.28,2),'middle'] for k,t in NAMES];boxes=[(b[0]-.45,b[1]-.08,b[2]+.45,b[3]+.08) for b in (where[k][3] for k,_ in NAMES)]
 for k,t in NAMES:
     v=where[k]
     if v[4] or v[5]>.6 or k not in hubs and v[6]<v[5]:print('name to look at:',t,'on a line' if v[4] else '',v[5],v[6])
@@ -395,11 +398,11 @@ def tagspots(g,p,lo,hi):   # every spot a number could sit on this stretch: (how
             o.append((sum(b[0]-.14<z[0]<b[2]+.14 and b[1]-.14<z[1]<b[3]+.14 for z in OTH[g]+fork)*2+(0 if side else 9)+40*sum(b[0]-.2<l[0]<b[2]+.2 and b[1]-.2<l[1]<b[3]+.2 for l in lights),i*.25,x,y,b))
     return o
 OTH={g:[(k[1]+x,k[2]+y) for k in CAPS for x in(-.2,0,.2) for y in(-.2,0,.2) for _ in range(9)]+[z for z in rims for _ in range(9)]+[q for c2,(q2,p2) in paths.items() if q2!=g for q in SP[c2]] for g in groups}
-clash=lambda b,g:sum(not(b[2]+.2<c[4][0] or b[0]>c[4][2]+.2 or b[3]+.2<c[4][1] or b[1]>c[4][3]+.2) for q,v in PUT.items() if q!=g for c in v)
+clash=lambda b,g:sum(not(b[2]+.7<c[4][0] or b[0]>c[4][2]+.7 or b[3]+.2<c[4][1] or b[1]>c[4][3]+.2) for q,v in PUT.items() if q!=g for c in v)
 ROUTE={}
 for g in groups:
     ps=sorted((p for q,p in paths.values() if q==g),key=L,reverse=True);main=ps[0];T=L(main);loop=d(main[0],main[-1])<1
-    n=2 if loop else max(1,min(4,round(T/17.5)));gp=T/n;sets=[]
+    n=2 if loop else max(1,min(4,round(T/20)));gp=T/n;sets=[]
     c=tagspots(g,main,0,T);ref=[at(main,i*.4)[:2] for i in range(int(T/.4)+1)];br=[]
     for p in ps[1:]:      # stretches of the other paths that leave the main one
         run=[]
@@ -414,12 +417,20 @@ for g in groups:
 def place(g):
     T,loop,n,gp,c,br=ROUTE[g];best=None
     for off in([0,.25,.5,.75] if loop else [0]):
-        P=[sorted(((z[0]+30*clash(z[4],g)+8*((z[1]-(a+.5+off)%n*gp)/gp)**2,z) for z in c),key=lambda v:v[0])[:22] for a in range(n)]
+        P=[]
+        for a in range(n):      # the best side at each place along the line, then the best places
+            q={}
+            for z in c:
+                v=(z[0]+30*clash(z[4],g)+8*((z[1]-(a+.5+off)%n*gp)/gp)**2,z)
+                if z[1] not in q or v[0]<q[z[1]][0]:q[z[1]]=v
+            P.append(sorted(q.values(),key=lambda v:v[0])[:22])
         for q in itertools.product(*P):
             s_=sorted(z[1] for _,z in q);G=[b-a for a,b in zip(s_,s_[1:])]+([T-s_[-1]+s_[0]] if loop else []);m_=gp
             if G and min(G)<4:continue
             v=sum(y for y,_ in q)+60*sum((x/m_-1)**2 for x in G)
             if best is None or v<best[0]:best=(v,[z for _,z in q],[round(x,1) for x in G])
+    if n>1 and (best is None or best[2] and max(best[2])>1.7*min(best[2])):       # no even spread of that many: one fewer
+        ROUTE[g]=(T,loop,n-1,T/(n-1),c,br);return place(g)
     o=best[1]
     for l_,k_,mid in br:
         k_=[z for z in k_ if all(d(z[2:4],y[2:4])>4 for y in o)]
@@ -455,5 +466,5 @@ xs=[q[0] for _,p in paths.values() for q in p];ys=[q[1] for _,p in paths.values(
 BR=[]
 for g,c,a,b in OVER:
     p=paths[c][1];n=int(L(p)/.05);z=[at(p,i*.05)[:2] for i in range(n+1)];i,j=sorted(min(range(len(z)),key=lambda i:d(z[i],q)) for q in(a,b));BR.append([groups.index(g),pc(z[i:j+1])])
-D=json.dumps(dict(X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]])] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
+D=json.dumps(dict(X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]]),*([round(where[n[0]][3][2]-ICO/2,2)] if n[0] in TRAIN else [])] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
 open(NJ,'w').write("/* Lines, lights and timetables, worked out by tools/build.py from Auckland Transport's route lines (20 Dec 2026) and published timetables (read 27 Dec 2026). G routes, P lines, X stretches that pass on top, T their ends, V services, L lights, B route numbers, N places, H interchanges */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)

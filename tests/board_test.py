@@ -56,7 +56,7 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
       if any(math.dist(z,m[:2])<.02 for h_ in D['H'] for m in h_[1]):continue      # stops at an interchange sit close on purpose
       cross+=e<(.29 if same else .34)      # half a line and its outline is .16, a light .08
       if same and e<.45 and abs((q[0]-z[0])*l[5]+(q[1]-z[1])*l[6])<.05 and not under(*q) and not any(m[2]==i and math.dist(m[:2],q)<.12 for m in L):alone+=1;where.append((D['G'][l[2]][0],D['G'][i][0],z))
-  check('every light on its own line',not off,off);check('no light on a crossing',not cross,cross);check('lights in step across lines side by side',alone<=11,(alone,where[:3]))      # about one in a hundred sits where one of the two is about to turn or go under another line
+  check('every light on its own line',not off,off);check('no light on a crossing',not cross,cross);check('lights in step across lines side by side',alone<=len(L)*.012,(alone,where[:3]))      # about one in a hundred sits where one of the two is about to turn or go under another line
   bad_=[(D['G'][i][0],x,y) for i,x,y in D['T'] if not any(m[2]==i and math.dist(m[:2],(x,y))<.02 for m in L) or not any(math.dist(m[:2],(x,y))<.02 for h_ in D['H'] for m in h_[1]) and any(j!=i and (e:=near(P,(x,y)))[0]<.41 for j,PP in LN.items() for P in PP)]
   check('every line finishes with a light, clear of the others',len(D['T'])>=40 and not bad_,bad_[:4])
   # interchanges: every stop is on one of its own line's lights, and the shape is in one piece
@@ -169,6 +169,12 @@ async def main():
       g_={i:min(math.hypot(max(x0-x,0,x-x1),max(y0-y,0,y-y1)) for x,y in q) for i,q in pts.items()};i=min(g_,key=g_.get)
       if g_[i]<.14:on.append((nm,D['G'][i][0],round(g_[i],2)))
       if N[6] not in hubs and i not in N[7]:lost.append((nm,'is nearest the',D['G'][i][0]))
+    tr=await g.evaluate("""()=>[...document.querySelectorAll('#board .names .tr')].map(e=>{const m=e.transform.baseVal.consolidate().matrix,b=e.getBBox();return[m.e+b.x*m.a,m.e+(b.x+b.width)*m.a,m.f+b.y*m.d,m.f+(b.y+b.height)*m.d]})""");tn=[n[0] for n in D['N'] if len(n)>8]
+    hit=lambda a,b,m=.05:a[0]<b[1]+m and b[0]<a[1]+m and a[2]<b[3]+m and b[2]<a[3]+m
+    tb=[(x-w/2,x+w/2,y-h/2,y+h/2) for _,_,x,y,w,h in D['B']];nb=[tuple(b[1:]) for b in box]
+    odd=[(tn[k],'icon on something') for k,t in enumerate(tr) if any(hit(t,b) for b in tb+nb+tr[:k]) or any(t[0]-.12<x<t[1]+.12 and t[2]-.12<y<t[3]+.12 for q in pts.values() for x,y in q)]
+    check('a train beside the 20 places with a station, clear of everything',len(tr)==20==len(tn) and {'Waitemat\u0101','Te Waihorotiu','Karanga-a-Hape','Newmarket','New Lynn'}<=set(tn) and not {'Mt Eden','Meadowbank','Remuera'}&set(tn) and not odd,odd or len(tr))
+    odd=[(box[i][0],box[j][0]) for i in range(len(nb)) for j in range(i) if hit(nb[i],nb[j],.1)]+[(b[0],'a number') for b,n in zip(box,nb) for t in tb if hit(n,t)];check('names clear of each other and of route numbers',not odd,odd)
     check('no place name touches a line',len(box)==len(D['N']) and not on,on);check('every name is beside a line that stops there',not lost,lost)
     if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/wide.png',full_page=True)
     S['mode']='lost';await g.evaluate("__soon.at(-1)()");await says(g,'one before')
