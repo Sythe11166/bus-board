@@ -8,7 +8,7 @@ Every all-day frequent bus route on Auckland's isthmus as lights on a train-map 
 
 Never put a key in this repo: it is public.
 
-The earlier version with six parts of the network (trains, North, West, South and East, Waiheke) is kept at the tag `all-areas`.
+The earlier version with six parts of the network (trains, North, West, South and East, Waiheke) is in this repo's history at commit `bbcec22`.
 
 "Full screen" shows just the map, clock and tapped light, and keeps the screen awake. Where a browser has no full screen (iPhone), the map fills the window. The bus beside the title is our own drawing from GlanceOS, not Auckland Transport's logo.
 
