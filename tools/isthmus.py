@@ -193,7 +193,7 @@ TRIM={('30','CIV'):1.5,('CityLink','KRD'):.8,('25','CIV'):1.1,('18','BRI'):1,('2
 TRIM1={'67B':(.7,1)}   # and for one variant only
 # INTERCHANGES are laid out by hand: the exact spot of every line's stop, so stops touch or sit in one straight run (level, upright or at 45
 # degrees) and no link needs a bend. A line that finishes there is made longer or shorter along its own straight to reach its stop
-# UN2 = University's other stops, on Wellesley St; KR2 = Karanga-a-Hape's Symonds St end; KPB = Grafton
+# UN2 = the Universities' other stops, on Wellesley St; KR2 = Karanga-a-Hape's Symonds St end; KPB = Grafton
 HUBS={'CIV':[('OuterLink', 21.4, 9.58), ('75', 21.4, 10), ('25', 21.4, 10.42), ('24', 21.4, 10.84), ('22', 21.4, 11.26), ('18', 20, 10.42), ('CityLink', 19.58, 10.42), ('30', 20.42, 12.24)],
 'UNI':[('22', 24.74, 12.9), ('24', 25.16, 12.9), ('25', 25.58, 12.9), ('75', 26, 12.9), ('27', 26.42, 12.9), ('70', 26.84, 12.9)],
 'UN2':[('OuterLink', 26, 9.58), ('27', 26.42, 9.58), ('70', 26.84, 9.58)],
@@ -209,7 +209,7 @@ HUBS={'CIV':[('OuterLink', 21.4, 9.58), ('75', 21.4, 10), ('25', 21.4, 10.42), (
 'PAN':[('70', 52, 28.16), ('74', 52.42, 28.16)],
 'SYL':[('66', 52, 33.4), ('74', 52.42, 33.4)],
 'WKW':[('25', 20.8, 40), ('27', 20.8, 40.42)]}
-NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','Karanga-a-Hape'),('CIV','Te Waihorotiu'),('UNI','University'),('PRN','Parnell'),('KPB','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('MWH','Maungawhau'),('KGL','Kingsland'),('MOR','Morningside'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
+NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','Karanga-a-Hape'),('CIV','Te Waihorotiu'),('UNI','Universities'),('PRN','Parnell'),('KPB','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('MWH','Maungawhau'),('KGL','Kingsland'),('MOR','Morningside'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
 # places where a train station is a short walk from the buses (about 300 m at most): their name carries a train. Not Mt Eden (Maungawhau is its station), Meadowbank or Remuera, whose stations are nowhere near these routes
 # names put by hand where the tightest fit reads wrongly: left edge and middle
 PUTN={'KRD':(11.55,13.15),'MOR':(5.68,19.95),'NMK':(35,16.25),'KPB':(28.75,19.62)}
@@ -217,7 +217,7 @@ TRAIN={'BRI','CIV','KRD','KPB','NMK','PRN','MWH','KGL','MOR','MTA','AVO','NLY','
 # places that sit part way along a street: where on the drawing, where really, and which routes stop there
 ALONG={'RMG':((39,20),(174.7985,-36.8809),{'75'}),'OKB':((40.6,2),(174.8150,-36.8505),{'TāmakiLink'}),'BSA':((13,27.8),(174.7370,-36.8894),{'24'}),'PRN':((34.2,11.2),(174.7811,-36.8563),{'InnerLink','OuterLink'})}
 # places where a line passes over others that would otherwise hide it: route, service, from, to
-OVER=[('22','22N',(7.95,25.05),(6.25,26.42))]
+OVER=[('22','22N',(7.95,25.05),(6.25,26.42)),('20','20',(12.25,3.98),(13.15,3.05))]
 def fixlanes(lane):
     # the 27's two ends run into one: its eastern leg takes the lane that lines up with the western one
     for k in('TKG-HLL','HLL-HBO','HBO-WKW'):

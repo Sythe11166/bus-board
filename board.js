@@ -19,7 +19,7 @@ const T=(x,y,s,a='start',z=.86,p=svg)=>{const e=el('text',{x,y,'font-size':z,'te
 const BUS=['M7.6 2.5h8.8a3.6 3.6 0 0 1 3.6 3.6v8.8a3.6 3.6 0 0 1 -3.6 3.6h-8.8a3.6 3.6 0 0 1 -3.6 -3.6v-8.8a3.6 3.6 0 0 1 3.6 -3.6zM7.6 6.8h8.8a1.4 1.4 0 0 1 1.4 1.4v3a1.4 1.4 0 0 1 -1.4 1.4h-8.8a1.4 1.4 0 0 1 -1.4 -1.4v-3a1.4 1.4 0 0 1 1.4 -1.4zM9.35 4.25h5.3a0.75 0.75 0 0 1 0.75 0.75v0a0.75 0.75 0 0 1 -0.75 0.75h-5.3a0.75 0.75 0 0 1 -0.75 -0.75v-0a0.75 0.75 0 0 1 0.75 -0.75zM6.9 15.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0zM14.7 15.3a1.2 1.2 0 1 0 2.4 0a1.2 1.2 0 1 0 -2.4 0z','M6.9 17.4h0.6a1.2 1.2 0 0 1 1.2 1.2v1.4a1.2 1.2 0 0 1 -1.2 1.2h-0.6a1.2 1.2 0 0 1 -1.2 -1.2v-1.4a1.2 1.2 0 0 1 1.2 -1.2zM16.5 17.4h0.6a1.2 1.2 0 0 1 1.2 1.2v1.4a1.2 1.2 0 0 1 -1.2 1.2h-0.6a1.2 1.2 0 0 1 -1.2 -1.2v-1.4a1.2 1.2 0 0 1 1.2 -1.2z'];
 {const g=el('g',{id:'busic',transform:`translate(${VB[0]+3.65} ${VB[1]+3.4})`},svg);el('circle',{r:1.25,fill:'#f9ea07'},g);const b=el('g',{transform:'scale(.073) translate(-12 -11.85)',fill:'#03192e'},g);for(const d of BUS)el('path',{d,'fill-rule':'evenodd'},b)}
 T(VB[0]+5.4,VB[1]+3.2,'Auckland Isthmus',undefined,1.5);T(VB[0]+5.4,VB[1]+4.55,'Frequent buses',undefined,1.05);
-const LG=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
+const LG=el('g',{}),GL=el('g',{}),HB=el('g',{}),names=el('g',{class:'names'}),O=el('g',{}),TG=el('g',{});
 const RT=GR.map(([,c],i)=>{const g=el('g',{class:'rt',style:'--c:'+c},LG);for(const k of['gap','ln'])for(const[j,d]of D.P)if(j===i)el('path',{d,class:k},g);for(const[j,x,y]of D.T)if(j===i)el('circle',{cx:x,cy:y,r:.2,class:'end'},g);D.L.forEach(l=>{if(l[2]===i)el('circle',{class:'off',cx:l[0],cy:l[1],r:.075},g)});return g});
 const OV=D.X.map(([i,d])=>{const g=el('g',{class:'rt',style:'--c:'+GR[i][1]},LG);for(const k of['gap','ln'])el('path',{d,class:k},g);return[i,g]});
 /* interchanges, like Auckland Transport's maps: a white bead for each line with its colour in the middle, beads side by side merging inside one black outline. The links between them are straight */
@@ -40,6 +40,9 @@ function sched(m){const o=[];for(const r of D.V)trips(r).forEach((T,way)=>{for(c
 const fmt=m=>{m=Math.floor(m)%1440;const h=Math.floor(m/60);return[(h%12||12)+':'+String(m%60).padStart(2,'0'),h<12?'am':'pm']};
 const nowMin=()=>{const p=new Intl.DateTimeFormat('en-NZ',{timeZone:'Pacific/Auckland',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),g=k=>+p.find(x=>x.type===k).value,m=g('hour')*60+g('minute')+g('second')/60;return m<180?m+1440:m};
 const lit=new Map();
+/* a soft glow in the route's colour round each bus, over the lines but under the interchanges, names and other buses */
+const DF=el('defs',{});GR.forEach(([,c],i)=>{const g=el('radialGradient',{id:'gl'+i},DF);for(const[o,a]of[[0,.75],[.35,.6],[.65,.22],[1,0]])el('stop',{offset:o,'stop-color':c,'stop-opacity':a},g)});
+const glow=([x,y,i],q)=>el('circle',{cx:x,cy:y,r:only.size?1.05:q[0]>1?.95:.8,fill:`url(#gl${i})`,class:'glow'},GL);
 /* a lit light: white with its route's colour round it, a white ring for two or more buses, arrows when its route is picked out */
 function lamp([x,y,i,,,hx,hy],q){const big=only.size>0,two=q[0]>1,g=el('g',{class:'bus',style:'--c:'+GR[i][1]},O),dot=(r,c)=>el('circle',{cx:x,cy:y,r,class:c},g);
   /* at an interchange it is the same symbol, filling that line's bead inside the black outline */
@@ -51,8 +54,8 @@ function draw(){
   buses=live?live.buses:sched(t);const cnt={},now=new Map();
   for(const b of buses){cnt[b.r.g]=(cnt[b.r.g]||0)+1;if(only.size&&!only.has(b.r.g)){b.led=-1;continue}const[i,,o]=ledAt(b.r,b.s);b.led=i;const q=now.get(i)||[0,0];q[0]++;q[1]|=(o>0)===!b.way?1:2;now.set(i,q)}
   const key=q=>(q[0]>1?'2':'1')+(only.size?q[1]:'');
-  for(const[i,o]of lit)if(!now.has(i)||key(now.get(i))!==o.k){o.g.remove();lit.delete(i)}
-  for(const[i,q]of now)if(!lit.has(i))lit.set(i,{g:lamp(D.L[i],q),k:key(q)})
+  for(const[i,o]of lit)if(!now.has(i)||key(now.get(i))!==o.k){o.g.remove();o.w.remove();lit.delete(i)}
+  for(const[i,q]of now)if(!lit.has(i))lit.set(i,{g:lamp(D.L[i],q),w:glow(D.L[i],q),k:key(q)})
   for(const[g]of GR)$('n-'+g).textContent=cnt[g]||0;
   $('n-all').textContent=buses.length;
   const[a,z]=fmt(live?nowMin():t);$('clock').innerHTML=a+'<small>'+z+'</small>';
@@ -67,7 +70,7 @@ svg.addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matri
 $('routes').innerHTML='<button id="all" class="wide" aria-pressed="true">All routes <span id="n-all"></span></button>'+GR.map(([g,c])=>`<button data-g="${g}" class="${g.length>3?'wide':''}" style="--c:${c}" aria-pressed="false">${g}<span id="n-${g}"></span></button>`).join('');
 function pick(){document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed',only.has(b.dataset.g)));$('all').setAttribute('aria-pressed',!only.size);
   svg.classList.toggle('some',only.size>0);RT.forEach((g,i)=>{const on=only.has(GR[i][0]);g.classList.toggle('on',on);if(on)LG.append(g)});[...TAG,...HS,...OV].forEach(([i,g])=>g.classList.toggle('on',only.has(GR[i][0])));
-  for(const[,o]of lit)o.g.remove();lit.clear();sel=null;draw()}
+  for(const[,o]of lit){o.g.remove();o.w.remove()}lit.clear();sel=null;draw()}
 $('routes').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='all')only.clear();else only.has(b.dataset.g)?only.delete(b.dataset.g):only.add(b.dataset.g);pick()};
 /* day chart and controls */
 let bars=[],top=0;function chart(){shown=today;const cn=[];for(let m=300;m<1470;m+=15)cn.push(sched(m+7).length);if(!top){const k=kind;kind=0;for(let m=300;m<1470;m+=15)top=Math.max(top,sched(m+7).length);kind=k}$('hist').innerHTML=cn.map(v=>`<i style="height:${Math.max(3,Math.min(100,v/top*100))}%"></i>`).join('');bars=[...$('hist').children]}

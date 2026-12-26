@@ -402,7 +402,7 @@ clash=lambda b,g:sum(not(b[2]+.7<c[4][0] or b[0]>c[4][2]+.7 or b[3]+.2<c[4][1] o
 ROUTE={}
 for g in groups:
     ps=sorted((p for q,p in paths.values() if q==g),key=L,reverse=True);main=ps[0];T=L(main);loop=d(main[0],main[-1])<1
-    n=2 if loop else max(1,min(4,round(T/20)));gp=T/n;sets=[]
+    n=2 if loop else max(1,min(4,round(T/19.6)));gp=T/n;sets=[]
     c=tagspots(g,main,0,T);ref=[at(main,i*.4)[:2] for i in range(int(T/.4)+1)];br=[]
     for p in ps[1:]:      # stretches of the other paths that leave the main one
         run=[]
