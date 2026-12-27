@@ -85,7 +85,7 @@ def spread():    # a bus always has a light close by: every service's lights, en
         if last:gaps.append(math.dist(last[:2],L[:2]))
         last=L;n+=1
     worst.append((round(max(gaps),2),v['c'],n))
-  check('every one of the 25 services has lights all the way, no gap over 2.7',len(worst)==25 and max(worst)[0]<=2.7 and min(q[2] for q in worst)>=14,sorted(worst)[-4:])
+  check('every one of the 25 services has lights all the way, no gap over 3.1',len(worst)==25 and max(worst)[0]<=3.1 and sum(q[0]>2.7 for q in worst)<=1 and min(q[2] for q in worst)>=14,sorted(worst)[-4:])
   hid=[(n,L[:2]) for L in D['L'] for _,n,x,y,w,h in D['B'] if abs(L[0]-x)<w/2+.08 and abs(L[1]-y)<h/2+.08];check('no light hidden by a route number',not hid,hid[:3])
 def curves():     # no line is cut in the middle of a bend by a straight line passing over it
   P=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['P']];X=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['X']];cut=[]

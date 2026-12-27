@@ -194,7 +194,7 @@ TRIM1={'67B':(.7,1)}   # and for one variant only
 # INTERCHANGES are laid out by hand: the exact spot of every line's stop, so stops touch or sit in one straight run (level, upright or at 45
 # degrees) and no link needs a bend. A line that finishes there is made longer or shorter along its own straight to reach its stop
 # UN2 = the Universities' other stops, on Wellesley St; KR2 = Karanga-a-Hape's Symonds St end; KPB = Grafton
-HUBS={'CIV':[('OuterLink', 21.4, 9.58), ('75', 21.4, 10), ('25', 21.4, 10.42), ('24', 21.4, 10.84), ('22', 21.4, 11.26), ('18', 20, 10.42), ('CityLink', 19.58, 10.42), ('30', 20.42, 12.24)],
+HUBS={'CIV':[('OuterLink', 20.42, 9.58), ('75', 20.42, 10), ('25', 20.42, 10.42), ('24', 20.42, 10.84), ('22', 20.42, 11.26), ('30', 20.42, 11.68), ('18', 20, 11.68), ('CityLink', 19.58, 11.68)],
 'UNI':[('22', 24.74, 12.9), ('24', 25.16, 12.9), ('25', 25.58, 12.9), ('75', 26, 12.9), ('27', 26.42, 12.9), ('70', 26.84, 12.9)],
 'UN2':[('OuterLink', 26, 9.58), ('27', 26.42, 9.58), ('70', 26.84, 9.58)],
 'KR2':[('InnerLink', 24.32, 14.58), ('22', 24.74, 14.58), ('24', 25.16, 14.58), ('25', 25.58, 14.58), ('30', 24.32, 15)],
@@ -224,7 +224,7 @@ OVER=[('22','22N',(7.95,25.05),(6.25,26.42)),('20','20',(12.25,3.98),(13.15,3.05
 # wins where both bend, and TUCK hides a scrap of line that would show between two lines it passes under
 BENDS=[('75','CityLink')]
 BELOW=[('18',(20,10.2)),('75',(13.9,4.5)),('25',(22,24.5))]      # but these stay underneath: near here the lines on top are bending too
-TUCK=[('75','75',(13.5,3.3),(14.1,4.75))]
+TUCK=[('75','75',(13.5,3.3),(14.1,4.75)),('CityLink','CTY',(19.75,9.6),(19.58,11.05)),('18','18',(20.02,9.75),(20,11.1))]
 def fixlanes(lane):
     # the 27's two ends run into one: its eastern leg takes the lane that lines up with the western one
     for k in('TKG-HLL','HLL-HBO','HBO-WKW'):
