@@ -87,6 +87,22 @@ def spread():    # a bus always has a light close by: every service's lights, en
     worst.append((round(max(gaps),2),v['c'],n))
   check('every one of the 25 services has lights all the way, no gap over 2.7',len(worst)==25 and max(worst)[0]<=2.7 and min(q[2] for q in worst)>=14,sorted(worst)[-4:])
   hid=[(n,L[:2]) for L in D['L'] for _,n,x,y,w,h in D['B'] if abs(L[0]-x)<w/2+.08 and abs(L[1]-y)<h/2+.08];check('no light hidden by a route number',not hid,hid[:3])
+def curves():     # no line is cut in the middle of a bend by a straight line passing over it
+  P=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['P']];X=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['X']];cut=[]
+  def dense(p):
+    o=[]
+    for a,b in zip(p,p[1:]):
+      l=math.dist(a,b);n=max(1,int(l/.04));o+=[(a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n,math.atan2(b[1]-a[1],b[0]-a[0]),l<.3) for t in range(n) if l]
+    return o
+  Q=[(i,dense(p)) for i,p in P]
+  for i,p in Q:
+    for j,q in Q:
+      if j<=i:continue
+      for x,y,h,c in p:
+        if not c or any(e==i and any(math.dist(z,(x,y))<.1 for z in o) for e,o in X):continue
+        for u,v,g,c2 in q:
+          if not c2 and abs(x-u)<.03 and abs(y-v)<.03 and abs((h-g+math.pi/2)%math.pi-math.pi/2)>.4:cut.append((D['G'][i][0],D['G'][j][0],round(x),round(y)));break
+  cut=set(cut);check('no bend cut by a straight line, but for three places where the lines on top bend too',len({(a,x,y) for a,_,x,y in cut})<=4,sorted(cut))
 def times():     # trips as Auckland Transport publishes them (weekday, Saturday, Sunday; from the city or first end, then back)
 
   T={v['c']:[v['t'][1] if d==1 else d for d in v['t']] for v in D['V']};odd=[]
@@ -105,7 +121,7 @@ async def says(g,x):   # polled from here: the page's CSP refuses Playwright's o
     await asyncio.sleep(.1)
   raise SystemExit('board FAILED: never said '+x)
 async def main():
-  drawing();spread();times()
+  drawing();spread();curves();times()
   async with async_playwright() as p:
     b=await getattr(p,os.environ.get('ENGINE','chromium')).launch();S={'mode':'ok','n':0,'asked':0,'bearing':True}
     async def api(q):

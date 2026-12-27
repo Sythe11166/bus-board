@@ -466,5 +466,27 @@ xs=[q[0] for _,p in paths.values() for q in p];ys=[q[1] for _,p in paths.values(
 BR=[]
 for g,c,a,b in OVER:
     p=paths[c][1];n=int(L(p)/.05);z=[at(p,i*.05)[:2] for i in range(n+1)];i,j=sorted(min(range(len(z)),key=lambda i:d(z[i],q)) for q in(a,b));BR.append([groups.index(g),pc(z[i:j+1])])
-D=json.dumps(dict(X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]]),round(where[n[0]][3][2]-ICO/2-(ICO+.1 if n[0] in FERRY else 0),2) if n[0] in TRAIN else 0,round(where[n[0]][3][2]-ICO/2,2) if n[0] in FERRY else 0,SIZE[n[0]]] for n in lab],M=[[t,*[round(z) for z in m(ALONG[k][1] if k in ALONG else N[k]['p'])]] for k,t in PASSED],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
+def bent(p,s):return any(abs(at(p,max(0,min(L(p),s+e)))[2]-at(p,s)[2])+abs(at(p,max(0,min(L(p),s+e)))[3]-at(p,s)[3])>.02 for e in(-.12,.12))
+done=[(groups.index(g),a,b) for g,c,a,b in OVER];auto=[]
+for ca,(ga,pa) in paths.items():
+    for cb,(gb,pb) in paths.items():
+        if ga==gb or groups.index(ga)>groups.index(gb):continue      # the later one is already on top
+        T=L(pa);s=.3;Tb=L(pb)
+        while s<T-.3:
+            z=at(pa,s);e,q,h=near(pb,z[:2])
+            if e<.03 and abs(h[0]*z[2]+h[1]*z[3])<.94 and bent(pa,s):
+                sb=min((i*.05 for i in range(int(Tb/.05))),key=lambda i:d(at(pb,i)[:2],z[:2]))
+                if (not bent(pb,sb) or(ga,gb)in BENDS) and not any(g==ga and d(u,z[:2])<1 for g,u in BELOW):
+                    lo=hi=s
+                    while lo>.05 and s-lo<1.1 and near(pb,at(pa,lo)[:2])[0]<.37:lo-=.04
+                    while hi<T-.05 and hi-s<1.1 and near(pb,at(pa,hi)[:2])[0]<.37:hi+=.04
+                    z0,z1=at(pa,lo)[:2],at(pa,hi)[:2]
+                    if not any(k==ga and d(z0,u)<.2 and d(z1,v)<.2 for k,_,u,v in auto):auto.append((ga,gb,z0,z1));n_=int((hi-lo)/.04);BR.append([groups.index(ga),pc([at(pa,lo+(hi-lo)*i/n_)[:2] for i in range(n_+1)])])
+                s+=.6
+            s+=.02
+print('bends on top:',[(a,b,(round(u[0],1),round(u[1],1))) for a,b,u,v in auto])
+TK=[]
+for g,c,a,b in TUCK:
+    p=paths[c][1];n=int(L(p)/.05);z=[at(p,i*.05)[:2] for i in range(n+1)];i,j=sorted(min(range(len(z)),key=lambda i:d(z[i],q)) for q in(a,b));TK.append([groups.index(g),pc(z[i:j+1])])
+D=json.dumps(dict(X=BR,U=TK,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]]),round(where[n[0]][3][2]-ICO/2-(ICO+.1 if n[0] in FERRY else 0),2) if n[0] in TRAIN else 0,round(where[n[0]][3][2]-ICO/2,2) if n[0] in FERRY else 0,SIZE[n[0]]] for n in lab],M=[[t,*[round(z) for z in m(ALONG[k][1] if k in ALONG else N[k]['p'])]] for k,t in PASSED],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
 open(NJ,'w').write("/* Lines, lights and timetables, worked out by tools/build.py from Auckland Transport's route lines (20 Dec 2026) and published timetables (read 27 Dec 2026). G routes, P lines, X stretches that pass on top, T their ends, V services, L lights, B route numbers, N places, H interchanges */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)
