@@ -87,6 +87,12 @@ def spread():    # a bus always has a light close by: every service's lights, en
     worst.append((round(max(gaps),2),v['c'],n))
   check('every one of the 25 services has lights all the way, no gap over 3.1',len(worst)==25 and max(worst)[0]<=3.1 and sum(q[0]>2.7 for q in worst)<=1 and min(q[2] for q in worst)>=14,sorted(worst)[-4:])
   hid=[(n,L[:2]) for L in D['L'] for _,n,x,y,w,h in D['B'] if abs(L[0]-x)<w/2+.08 and abs(L[1]-y)<h/2+.08];check('no light hidden by a route number',not hid,hid[:3])
+def harbour():    # the waves keep clear of every route and stay on the board
+  W=[tuple(map(float,q.split())) for r in D['W'].split('M')[1:] for q in r.split('L')]
+  R=[tuple(map(float,q.replace('M','').split())) for _,d in D['P'] for q in d.split('L')]
+  R=[(a+(c-a)*i/8,b+(d-b)*i/8) for (a,b),(c,d) in zip(R,R[1:]) if math.hypot(c-a,d-b)<3 for i in range(8)]
+  check('harbour waves clear of the routes',len(W)>1000 and min(math.hypot(x-u,y-v) for x,y in W[::3] for u,v in R)>.5)
+  check('harbour waves on the board',all(-14<x<59.5 and -2<y<43 for x,y in W))
 def curves():     # no line is cut in the middle of a bend by a straight line passing over it
   P=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['P']];X=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['X']];cut=[]
   def dense(p):
@@ -121,7 +127,7 @@ async def says(g,x):   # polled from here: the page's CSP refuses Playwright's o
     await asyncio.sleep(.1)
   raise SystemExit('board FAILED: never said '+x)
 async def main():
-  drawing();spread();curves();times()
+  drawing();spread();harbour();curves();times()
   async with async_playwright() as p:
     b=await getattr(p,os.environ.get('ENGINE','chromium')).launch();S={'mode':'ok','n':0,'asked':0,'bearing':True}
     async def api(q):
