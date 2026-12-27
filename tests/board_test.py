@@ -218,7 +218,7 @@ async def main():
     S['n']=1;await g.evaluate("__soon.at(-1)()");await says(g,'Live, updated');n=int(await g.inner_text('#n-all'));check('no compass: shown once they move',n>=len(BUS)*.9,n)
     check('nothing wider than a phone',await g.evaluate('document.documentElement.scrollWidth<=innerWidth'))
     if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/phone.png',full_page=True)
-    g=await page(1188,863);z=await g.evaluate("""()=>{const B=e=>e.getBoundingClientRect(),T=[...document.querySelectorAll('#board text')],q=T.filter(e=>/^(Auckland Isthmus|Frequent buses)$/.test(e.textContent)),i=document.getElementById('busic'),o=[...T.filter(e=>!q.includes(e)),...document.querySelectorAll('#board .rt path')],hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
+    g=await page(1188,863);z=await g.evaluate("""()=>{const B=e=>e.getBoundingClientRect(),T=[...document.querySelectorAll('#board text')],q=T.filter(e=>/^(Auckland Isthmus|Frequent Bus Network)$/.test(e.textContent)),i=document.getElementById('busic'),o=[...T.filter(e=>!q.includes(e)),...document.querySelectorAll('#board .rt path')],hit=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom;
       return[q.length,!!i,T.filter(e=>!q.includes(e)).filter(e=>[...q,...(i?[i]:[])].some(t=>hit(B(t),B(e)))).map(e=>e.textContent)]}""");check('title and its bus sit clear of every name',z[0]==2 and z[1] and not z[2],z);await g.context.close()
     # full screen, with the browser's own and without it (iPhone)
     for w,h,no in((1188,863,0),(863,1188,0),(844,390,1),(390,844,1),(320,568,1)):
