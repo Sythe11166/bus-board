@@ -220,11 +220,10 @@ FERRY={'BRI'}
 ALONG={'RMG':((39,20),(174.7985,-36.8809),{'75'}),'OKB':((40.6,2),(174.8150,-36.8505),{'TāmakiLink'}),'BSA':((13,27.8),(174.7370,-36.8894),{'24'}),'PRN':((34.2,11.2),(174.7811,-36.8563),{'InnerLink','OuterLink'})}
 # places where a line passes over others that would otherwise hide it: route, service, from, to
 OVER=[('22','22N',(7.95,25.05),(6.25,26.42)),('20','20',(12.25,3.98),(13.15,3.05))]
-# Where two lines cross and only one of them is bending, build.py puts the bending one on top, so a curve is never cut. BENDS says which one
-# wins where both bend, and TUCK hides a scrap of line that would show between two lines it passes under
+# Where two lines cross and only one of them is bending, build.py puts the bending one on top, so a curve reads as one stroke. BENDS says
+# which one wins where both bend. Lines meet colour on colour: no gap is cut, so the one underneath carries on right up to the one on top
 BENDS=[('75','CityLink')]
 BELOW=[('18',(20,10.2)),('75',(13.9,4.5)),('25',(22,24.5))]      # but these stay underneath: near here the lines on top are bending too
-TUCK=[('75','75',(13.5,3.3),(14.1,4.75)),('CityLink','CTY',(19.75,9.6),(19.58,11.05)),('18','18',(20.02,9.75),(20,11.1))]
 def fixlanes(lane):
     # the 27's two ends run into one: its eastern leg takes the lane that lines up with the western one
     for k in('TKG-HLL','HLL-HBO','HBO-WKW'):

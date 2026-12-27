@@ -27,7 +27,6 @@ header p{margin:4px 0 0;color:var(--soft)}
 .in{stroke:#fff}.in.stop{stroke-width:.46}.in.neck,.in.link{stroke-width:.16}
 .some .in{stroke:#4d585f}.some .in.on{stroke:#fff}.some .at:not(.on){fill:#23292e}
 .rt path{fill:none;stroke-linejoin:round;stroke-linecap:round}
-.gap{stroke:#101316;stroke-width:.46;stroke-linecap:butt!important}   /* a clean gap where one line passes over another */
 .ln{stroke:color-mix(in srgb,var(--c) 80%,#101316);stroke-width:.24}
 .end{fill:color-mix(in srgb,var(--c) 80%,#101316)}   /* the round end where a line finishes */
 .off{fill:#101316}
