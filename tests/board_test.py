@@ -169,7 +169,7 @@ async def main():
       g_={i:min(math.hypot(max(x0-x,0,x-x1),max(y0-y,0,y-y1)) for x,y in q) for i,q in pts.items()};i=min(g_,key=g_.get)
       if g_[i]<.14:on.append((nm,D['G'][i][0],round(g_[i],2)))
       if N[6] not in hubs and i not in N[7]:lost.append((nm,'is nearest the',D['G'][i][0]))
-    tr=await g.evaluate("""()=>[...document.querySelectorAll('#board .names .tr,#board .names .fe')].map(e=>{const m=e.transform.baseVal.consolidate().matrix,b=e.getBBox();return[m.e+b.x*m.a,m.e+(b.x+b.width)*m.a,m.f+b.y*m.d,m.f+(b.y+b.height)*m.d]})""");tn=[n[0] for n in D['N'] for _ in n[8:]]
+    tr=await g.evaluate("""()=>[...document.querySelectorAll('#board .names .tr,#board .names .fe')].map(e=>{const m=e.transform.baseVal.consolidate().matrix,b=e.getBBox();return[m.e+b.x*m.a,m.e+(b.x+b.width)*m.a,m.f+b.y*m.d,m.f+(b.y+b.height)*m.d]})""");tn=[n[0] for n in D['N'] for _ in filter(None,n[8:10])]
     hit=lambda a,b,m=.05:a[0]<b[1]+m and b[0]<a[1]+m and a[2]<b[3]+m and b[2]<a[3]+m
     tb=[(x-w/2,x+w/2,y-h/2,y+h/2) for _,_,x,y,w,h in D['B']];nb=[tuple(b[1:]) for b in box]
     odd=[(tn[k],'icon on something') for k,t in enumerate(tr) if any(hit(t,b) for b in tb+nb+tr[:k]) or any(t[0]-.12<x<t[1]+.12 and t[2]-.12<y<t[3]+.12 for q in pts.values() for x,y in q)]
