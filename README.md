@@ -35,7 +35,7 @@ The earlier version with six parts of the network (trains, North, West, South an
 5. Where several lines meet, each gets a white bead with its colour in the middle, on one of its own lights. Beads side by side merge inside one black outline, and one straight link joins any that sit apart, never bent and always centre to centre (the spots are set by hand in `HUBS`, or found by build.py for `MEET`). A bus there is the same symbol as anywhere else (its colour round a white centre, a white ring for two or more), filling the bead.
 6. A place name sits beside a line that stops there, and touches nothing. Names come in two levels (`MAIN` is bigger and white), and places buses only pass (`PASS`) aren't written, only used when you tap a bus. A yellow badge marks the places in `TRAIN` and `FERRY` (tools/isthmus.py), where a train station or ferry terminal is about 300 m away at most.
 7. Route labels sit beside their line, spread evenly along it, about as far apart as the 22's, never over a corner, a fork or another line.
-8. The Waitematā Harbour is waves only just lighter than the board (`tools/texture.py`). They stop short of every route, name and number, and never move.
+8. The Waitematā Harbour is waves only just lighter than the board (`tools/texture.py`). The shoreline follows the real one (Whau River, Rosebank, Pt Chevalier, downtown, Hobson Bay, Tāmaki Drive, Glendowie), checked against OpenStreetMap. The waves stop short of every route, name and number, and never move.
 
 ## Changing a route
 Edit `tools/isthmus.py` (streets) or `tools/timetable.py` (times), then from `tools/`: `python3 lay.py`, `python3 build.py`, `python3 check_routes.py`, and `python3 ../tests/board_test.py`. Look at the picture too.

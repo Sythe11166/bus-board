@@ -2,14 +2,17 @@
 Shores are simplified to straight and 45 degree edges, the way the routes are."""
 import math
 STEP,HIGH,LONG=.46,.13,2.1          # between waves, height, length
-# corners of the open water, in board units
-WAITEMATA=[(7.4,-2),(59.5,-2),(59.5,20),(58.2,17.5),(58.2,8.5),(52.5,2.8),(49.5,-.05),(28.8,-.05),(26.6,2.1),(26,2.1),(16.2,2.1),(14.8,.6),(12.2,.6),(9.9,2.2),(7.8,2.2),(-.6,10.6),(-.9,5.9),(-7.8,5.9),(-7.8,15.5),(-14,21.7),(-14,3.7),(5.4,3.7),(7.4,1.7)]   # it goes round the title
+# Corners of the open water, in 33.5ths of a board unit from the top left corner. Checked against OpenStreetMap on 27 December 2026.
+_u=lambda P:[(x/33.5-14,y/33.5-2)for x,y in P]
+WAITEMATA=_u([(0,0),(2464,0),(2464,930),(2440,950),(2375,885),(2375,690),(2392,670),(2392,385),(2225,218),(2205,120),(1420,120),(1350,185),(1330,200),(945,200),(900,187),(760,187),(505,442),   # Wai o Taiki, Glendowie, Tāmaki Drive, downtown, Herne Bay
+  (488,300),(425,365),(425,700),(335,790),(335,835),(300,870),(255,825),(255,790),(235,770),(110,770),(95,785),(95,1060),(50,1105),(0,1105)])      # Pt Chevalier, the inlet beside Rosebank, the Whau River
+HOBSON=_u([(1430,134),(1752,134),(1886,268),(1886,300),(1801,385),(1640,385),(1430,175)])      # Hobson Bay: Parnell, Tāmaki Drive, Ngapipi Road, Remuera
 def inside(P,x,y):
     r=False
     for(a,b),(c,d)in zip(P,P[1:]+P[:1]):
         if(b>y)!=(d>y)and x<a+(y-b)*(c-a)/(d-b):r=not r
     return r
-def waves(P,boxes,near,room=.8):
+def waves(P,boxes,near,room=.5):
     """Wave lines inside P, stopping short of words (boxes) and of routes (near: distance to the nearest)."""
     out=[];y0=min(p[1] for p in P);n=int((max(p[1] for p in P)-y0)/STEP)+1
     for k in range(n):

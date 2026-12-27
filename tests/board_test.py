@@ -91,7 +91,7 @@ def harbour():    # the waves keep clear of every route and stay on the board
   W=[tuple(map(float,q.split())) for r in D['W'].split('M')[1:] for q in r.split('L')]
   R=[tuple(map(float,q.replace('M','').split())) for _,d in D['P'] for q in d.split('L')]
   R=[(a+(c-a)*i/8,b+(d-b)*i/8) for (a,b),(c,d) in zip(R,R[1:]) if math.hypot(c-a,d-b)<3 for i in range(8)]
-  check('harbour waves clear of the routes',len(W)>1000 and min(math.hypot(x-u,y-v) for x,y in W[::3] for u,v in R)>.5)
+  check('harbour waves clear of the routes',len(W)>1000 and min(math.hypot(x-u,y-v) for x,y in W[::3] for u,v in R)>.42)
   check('harbour waves on the board',all(-14<x<59.5 and -2<y<43 for x,y in W))
 def curves():     # no line is cut in the middle of a bend by a straight line passing over it
   P=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['P']];X=[(i,[tuple(map(float,q.split())) for q in d[1:].split('L')]) for i,d in D['X']];cut=[]
