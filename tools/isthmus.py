@@ -214,6 +214,8 @@ NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HB
 # names put by hand where the tightest fit reads wrongly: left edge and middle
 PUTN={'KRD':(11.55,13.15),'MOR':(5.68,19.95),'NMK':(35,16.25),'KPB':(28.75,19.62)}
 TRAIN={'BRI','CIV','KRD','KPB','NMK','PRN','MWH','KGL','MOR','MTA','AVO','NLY','GRL','ELL','PEN','PAN','GLI','SYL','ONE','OTA'}
+# places with a ferry terminal a short walk away: the Downtown terminal is across Quay St from Waitematā. No other wharf is near these routes
+FERRY={'BRI'}
 # places that sit part way along a street: where on the drawing, where really, and which routes stop there
 ALONG={'RMG':((39,20),(174.7985,-36.8809),{'75'}),'OKB':((40.6,2),(174.8150,-36.8505),{'TāmakiLink'}),'BSA':((13,27.8),(174.7370,-36.8894),{'24'}),'PRN':((34.2,11.2),(174.7811,-36.8563),{'InnerLink','OuterLink'})}
 # places where a line passes over others that would otherwise hide it: route, service, from, to
