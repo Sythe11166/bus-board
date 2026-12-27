@@ -63,6 +63,16 @@ for c,g,s in var:
     p,q=arcs(raw,offs);p=trim(p,*TRIM1[c]) if c in TRIM1 else trim(p,TRIM.get((g,NODES[c][0]),0),TRIM.get((g,NODES[c][-1]),0))
     paths[c]=(g,p);pieces[c]=q
 groups=list(dict.fromkeys(r[1] for r in R));lights=[]
+for k,(x_,y_,r_,way) in RING.items():      # a line's stop is where it meets the ring
+    M_=[]
+    for g,v in way.items():
+        o=[]
+        for q,p in paths.values():
+            if q!=g:continue
+            Z_=[at(p,i*.004)[:2] for i in range(int(L(p)/.004))]
+            o+=[a for a,b in zip(Z_,Z_[1:]) if (d(a,(x_,y_))-r_)*(d(b,(x_,y_))-r_)<=0]
+        z=max(o,key=lambda z:((z[0]-x_)*v[0]+(z[1]-y_)*v[1]));M_.append((g,round(z[0],3),round(z[1],3)))
+    HUBS[k]=M_;print('ring',k,M_)
 # LIGHTS. 1: one grid for the whole board, so lines side by side have their lights in step. 2: one in the middle of a corner.
 # 3: never where another route's line crosses. 4: never two of one route closer than SMIN
 CLEAR=.5;SMIN=.6
@@ -163,6 +173,8 @@ for E in ENDS:
     B_=[q for q in HUBS.get(E['n'],[]) if q[0]==E['g']]
     for g,x,y in sorted(B_,key=lambda q:d(q[1:],E['z']))[:1]:
         q=paths[E['c']][1];q=q if E['e']==0 else q[::-1];w=(x-q[0][0],y-q[0][1]);t=w[0]*E['u'][0]+w[1]*E['u'][1];off_=abs(w[0]*E['u'][1]-w[1]*E['u'][0])
+        if E['n'] in RING:      # it may meet the ring on a bend
+            i=min(range(int(L(q)/.004)),key=lambda i:d(at(q,i*.004)[:2],(x,y)));q=[(x,y)]+trim(q,i*.004,0)[1:];paths[E['c']]=(g,q if E['e']==0 else q[::-1]);E['now']=(x,y);continue
         if off_>.02:print('stop off its line',E['n'],g,'is at',[round(a,3) for a in q[0]],'heading',[round(a,2) for a in E['u']],'off by',round(off_,3));continue
         if t<0:pieces[E['c']].append((0,[(x,y),q[0]]))
         q=[(x,y)]+(q if t<-1e-6 else trim(q,t,0)[1:]);paths[E['c']]=(g,q if E['e']==0 else q[::-1]);E['now']=(x,y)
@@ -179,7 +191,7 @@ isend=lambda w:any(k[0]==groups.index(w[1]) and d(k[1:],w[0])<.02 for k in CAPS)
 # crossing falls midway between two lights. Corners get theirs first; the straights between are then filled as evenly as they can be
 STEP=.8;BLOCK=.4
 heads=lambda a,b:(lambda l,u:(u,1) if not(u[0]<-.01 or abs(u[0])<.01 and u[1]<0) else ((-u[0],-u[1]),-1))(d(a,b),((b[0]-a[0])/d(a,b),(b[1]-a[1])/d(a,b)))
-links_=[(M_[a][:2],M_[b][:2]) for M_ in HUBS.values() for a in range(len(M_)) for b in range(a) if .5<d(M_[a][:2],M_[b][:2])<3.5 and not any(d(M_[a][:2],m[:2])+d(m[:2],M_[b][:2])<d(M_[a][:2],M_[b][:2])+.01 for m in M_ if m not in(M_[a],M_[b])) and min(abs(M_[a][0]-M_[b][0]),abs(M_[a][1]-M_[b][1]),abs(abs(M_[a][0]-M_[b][0])-abs(M_[a][1]-M_[b][1])))<.01]
+links_=[(M_[a][:2],M_[b][:2]) for k_,M_ in HUBS.items() if k_ not in RING for a in range(len(M_)) for b in range(a) if .5<d(M_[a][:2],M_[b][:2])<3.5 and not any(d(M_[a][:2],m[:2])+d(m[:2],M_[b][:2])<d(M_[a][:2],M_[b][:2])+.01 for m in M_ if m not in(M_[a],M_[b])) and min(abs(M_[a][0]-M_[b][0]),abs(M_[a][1]-M_[b][1]),abs(abs(M_[a][0]-M_[b][0])-abs(M_[a][1]-M_[b][1])))<.01]
 stops_=[(m[:2],m[2]) for M_ in HUBS.values() for m in M_]
 def blocked(g,z,h):    # another line, an interchange link or another line's stop is in the way
     for c,(q,p) in paths.items():
@@ -330,9 +342,10 @@ for c,(g,p) in paths.items():                          # every line, end to end
 print()
 # INTERCHANGES. Stops that touch share an outline, and straight links join the rest
 STOPR,LINKR,EDGE=.23,.08,.08                           # inside half widths of a stop and a link, and the outline
-lights=[l for l in lights if any(d(l[:2],m[:2])<.03 for M_ in HUBS.values() for m in M_) or not any(x0-.12<l[0]<x1+.12 and y0-.12<l[1]<y1+.12 for x0,y0,x1,y1 in PLATE.values())]      # none half under a station plate
+lights=[l for l in lights if any(d(l[:2],m[:2])<.03 for M_ in HUBS.values() for m in M_) or all(d(l[:2],q[:2])>q[2]+.42 for q in RING.values())]      # none under or against a ring
 hubs={}
 for k,M_ in HUBS.items():
+    if k in RING:hubs[k]=(M_,[],[]);continue
     wide=[];thin=[];into=[0];out=set(range(1,len(M_)))
     while out:
         a,c=min(((a,c) for a in into for c in out),key=lambda e:d(M_[e[0]][:2],M_[e[1]][:2]));into.append(c);out.remove(c);p,q=M_[a][:2],M_[c][:2];(wide if d(p,q)<ST+.02 else thin).append([p,q])
@@ -346,7 +359,7 @@ def rim(H_):           # points along an interchange's outline, for keeping name
         for n in range(int(T/.15)+1):
             x,y=at(p,n*.15)[:2] if T else p[0];o+=[(x+r*math.cos(t/4*math.pi),y+r*math.sin(t/4*math.pi)) for t in range(8)]
     return list({(round(x/.12),round(y/.12)):(x,y) for x,y in o}.values())
-RIM={k:rim(H_) for k,H_ in hubs.items()}
+RIM={k:rim(H_)+([(RING[k][0]+(RING[k][2]+.15)*math.cos(t/20*math.pi),RING[k][1]+(RING[k][2]+.15)*math.sin(t/20*math.pi)) for t in range(40)] if k in RING else []) for k,H_ in hubs.items()}
 # NAMES. Each sits right beside the line (or hub) it belongs to: off every line, and never closer to a line that doesn't stop there
 def onroute(g,z):      # the closest point of a route to a spot
     return min((near(p,z)[:2] for q,p in paths.values() if q==g),key=lambda a:a[0])[1]
@@ -375,7 +388,8 @@ def spots(k,w):        # every way a name could sit, best first
                     o.append((s,X,Y,b,hit,round(own,2),round(other,2)))
     o.sort(key=lambda v:v[0]);return o[:400]
 CW={' ': 0.252, '-': 0.46, 'A': 0.728, 'B': 0.659, 'C': 0.737, 'E': 0.605, 'G': 0.749, 'H': 0.746, 'I': 0.277, 'K': 0.703, 'L': 0.565, 'M': 0.922, 'N': 0.759, 'O': 0.769, 'P': 0.645, 'Q': 0.773, 'R': 0.652, 'S': 0.65, 'T': 0.66, 'U': 0.736, 'W': 1.02, 'a': 0.574, 'b': 0.624, 'c': 0.583, 'd': 0.624, 'e': 0.591, 'f': 0.389, 'g': 0.625, 'h': 0.612, 'i': 0.262, 'k': 0.569, 'l': 0.262, 'm': 0.9, 'n': 0.612, 'o': 0.609, 'p': 0.624, 'r': 0.397, 's': 0.549, 't': 0.353, 'u': 0.612, 'v': 0.587, 'w': 0.839, 'y': 0.588, 'ā': 0.574, 'Ō': 0.769,'D':.722,'F':.588,'J':.58,'V':.728,'X':.72,'Y':.713,'Z':.652,'j':.262,'q':.624,'x':.569,'z':.566,'ē':.591,'ī':.262,'ō':.609,'ū':.612,'Ā':.728,'Ē':.605,'Ī':.277,'Ū':.736,"'":.326,'/':.379,'0':.65}   # letter widths in Inter SemiBold
-ICO=.96;TW={k:sum(CW[ch] for ch in t)*SIZE.get(k,Z) for k,t in NAMES};CH={k:spots(k,TW[k]+(ICO+.22 if k in TRAIN else 0)+(ICO+.1 if k in FERRY else 0)) for k,t in NAMES}      # room for the train beside the name
+ICO=.96;TRAIN=TRAIN-set(RING);FERRY=FERRY-set(RING);      # a ring has its badges inside
+TW={k:sum(CW[ch] for ch in t)*SIZE.get(k,Z) for k,t in NAMES};CH={k:spots(k,TW[k]+(ICO+.22 if k in TRAIN else 0)+(ICO+.1 if k in FERRY else 0)) for k,t in NAMES}      # room for the train beside the name
 for k,(x,y) in PUTN.items():
     w=TW[k]+(ICO+.22 if k in TRAIN else 0)+(ICO+.1 if k in FERRY else 0);CH[k]=[(-99,x+w/2,y,(x,y-ICO/2,x+w,y+ICO/2),0,.3,1)]
 over=lambda b,c:not(b[2]+.3<c[0] or b[0]>c[2]+.3 or b[3]+.3<c[1] or b[1]>c[3]+.3)
@@ -467,5 +481,5 @@ xs=[q[0] for _,p in paths.values() for q in p];ys=[q[1] for _,p in paths.values(
 BR=[]
 for g,c,a,b in OVER:
     p=paths[c][1];n=int(L(p)/.05);z=[at(p,i*.05)[:2] for i in range(n+1)];i,j=sorted(min(range(len(z)),key=lambda i:d(z[i],q)) for q in(a,b));BR.append([groups.index(g),pc(z[i:j+1])])
-D=json.dumps(dict(S=PLATE,X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]]),*((round(where[n[0]][3][2]-ICO/2-(ICO+.1 if n[0] in FERRY else 0),2) if n[0] in TRAIN else 0,round(where[n[0]][3][2]-ICO/2,2) if n[0] in FERRY else 0,SIZE.get(n[0],0)) if n[0] in TRAIN or n[0] in FERRY or n[0] in SIZE else ())] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
+D=json.dumps(dict(S={k:v[:3] for k,v in RING.items()},X=BR,G=[[g,COL[g]] for g in groups],P=[[groups.index(g),pc(p)] for g,p in paths.values()],V=V,L=lights,B=[t[:6] for t in tags],T=CAPS,N=[[n[1],n[2],n[3],n[4],*[round(z) for z in m(ALONG[n[0]][1] if n[0] in ALONG else N[n[0]]['p'])],n[0],sorted(groups.index(g) for g in STOPS[n[0]]),*((round(where[n[0]][3][2]-ICO/2-(ICO+.1 if n[0] in FERRY else 0),2) if n[0] in TRAIN else 0,round(where[n[0]][3][2]-ICO/2,2) if n[0] in FERRY else 0,SIZE.get(n[0],0)) if n[0] in TRAIN or n[0] in FERRY or n[0] in SIZE else ())] for n in lab],H=[[k,[[round(x,3),round(y,3),groups.index(g)] for x,y,g in M_],''.join(map(pc,w_)),''.join(map(pc,t_))] for k,(M_,w_,t_) in hubs.items()]),separators=(',',':'),ensure_ascii=False)
 open(NJ,'w').write("/* Lines, lights and timetables, worked out by tools/build.py from Auckland Transport's route lines (20 Dec 2026) and published timetables (read 27 Dec 2026). G routes, P lines, X stretches that pass on top, T their ends, V services, L lights, B route numbers, N places, H interchanges */\nconst BUS_BOARD="+D+';\n');print('kB',len(D)//1000)

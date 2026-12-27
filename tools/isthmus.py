@@ -212,11 +212,12 @@ HUBS={'CIV':[('OuterLink', 23.2, 9.58), ('75', 23.2, 10), ('25', 23.2, 10.42), (
 NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','Karanga-a-Hape'),('CIV','Te Waihorotiu'),('UNI','Universities'),('PRN','Parnell'),('KPB','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('MWH','Maungawhau'),('KGL','Kingsland'),('MOR','Morningside'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
 # places where a train station is a short walk from the buses (about 300 m at most): their name carries a train. Not Mt Eden (Maungawhau is its station), Meadowbank or Remuera, whose stations are nowhere near these routes
 # names put by hand where the tightest fit reads wrongly: left edge and middle
-# the biggest interchange gets one white station plate under all its stops (left, top, right, bottom), and a bigger name
+# the biggest interchange is a ring its lines run into (middle, radius, and roughly which way out each line's stop is), with its
+# train and ferry in the middle, and a bigger name
 LASTLANE={'VIA-CIV':{'OuterLink':-1,'75':0}}      # lanes on a street's last straight, where they differ from the rest of it
-PLATE={'BRI':(25.16,3.16,27.26,5.68)}
+RING={'BRI':(26.21,4.42,1.5,{'InnerLink':(-1,0),'CityLink':(-1,-.3),'18':(-.1,1),'27':(.1,1),'70':(.4,1),'TāmakiLink':(-.4,-1),'76':(0,-1)})}
 SIZE={'BRI':1.05}
-PUTN={'BRI':(17.3,2.95),'KRD':(13.55,13.15),'MOR':(5.68,19.95),'NMK':(35,16.25),'KPB':(28.75,19.62)}
+PUTN={'BRI':(18.75,2.8),'KRD':(13.55,13.15),'MOR':(5.68,19.95),'NMK':(35,16.25),'KPB':(28.75,19.62)}
 TRAIN={'BRI','CIV','KRD','KPB','NMK','PRN','MWH','KGL','MOR','MTA','AVO','NLY','GRL','ELL','PEN','PAN','GLI','SYL','ONE','OTA'}
 # places with a ferry terminal a short walk away: the Downtown terminal is across Quay St from Waitematā. No other wharf is near these routes
 FERRY={'BRI'}
