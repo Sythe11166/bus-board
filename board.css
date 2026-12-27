@@ -80,3 +80,5 @@ header p{margin:4px 0 0;color:var(--soft)}
 .full .tools :is(#fs,button){background:#1b2126}
 .full.idle .tools:not(:has(:focus-visible)){opacity:0}.full.idle{cursor:none}
 @media(max-width:600px){.full main{grid-template:minmax(0,1fr) auto auto/auto minmax(0,1fr)}.full header{padding:8px 0 4px 14px}.full .under{display:contents}.full .tools{grid-area:2/2;justify-self:end;padding:8px 14px 4px 0}.full #say{grid-area:3/1/4/3;padding:0 14px 12px;max-height:5.4em}.full #clock{font-size:28px}}
+/* places in the second level */
+#board .names .minor{fill:#b4c0c5;font-weight:500}

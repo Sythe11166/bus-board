@@ -212,7 +212,7 @@ HUBS={'CIV':[('OuterLink', 21.4, 9.58), ('75', 21.4, 10), ('25', 21.4, 10.42), (
 NAMES=[('WYN','Wynyard Quarter'),('BRI','Waitematā'),('TLP','Three Lamps'),('HBY','Herne Bay'),('WMR','Westmere'),('PCB','Pt Chevalier Beach'),('PTC','Pt Chevalier'),('WSP','MOTAT'),('GLY','Grey Lynn'),('KRD','Karanga-a-Hape'),('CIV','Te Waihorotiu'),('UNI','Universities'),('PRN','Parnell'),('KPB','Grafton'),('NMK','Newmarket'),('MEV','Mt Eden'),('MWH','Maungawhau'),('KGL','Kingsland'),('MOR','Morningside'),('STL','St Lukes'),('MTA','Mt Albert'),('AVO','Avondale'),('RSB','Rosebank'),('NLY','New Lynn'),('BHB','Blockhouse Bay'),('NWB','New Windsor'),('OWA','Ōwairaka'),('BSA','Sandringham'),('BDO','Balmoral'),('BMK','Epsom'),('GRL','Greenlane'),('DMA','Mt Roskill'),('TKG','Three Kings'),('ROY','Royal Oak'),('ONE','Onehunga'),('HBO','Hillsborough'),('WKW','Waikowhai'),('LYN','Lynfield'),('RMG','Remuera'),('MDB','Meadowbank'),('GLI','Glen Innes'),('OKB','Ōkahu Bay'),('MIS','Mission Bay'),('SHE','St Heliers'),('EAS','Eastridge'),('GLD','Glendowie'),('ELL','Ellerslie'),('PAN','Panmure'),('SYL','Sylvia Park'),('PEN','Penrose'),('OTA','Ōtāhuhu')]
 # places where a train station is a short walk from the buses (about 300 m at most): their name carries a train. Not Mt Eden (Maungawhau is its station), Meadowbank or Remuera, whose stations are nowhere near these routes
 # names put by hand where the tightest fit reads wrongly: left edge and middle
-PUTN={'KRD':(11.55,13.15),'MOR':(5.68,19.95),'NMK':(35,16.25),'KPB':(28.75,19.62)}
+PUTN={}
 TRAIN={'BRI','CIV','KRD','KPB','NMK','PRN','MWH','KGL','MOR','MTA','AVO','NLY','GRL','ELL','PEN','PAN','GLI','SYL','ONE','OTA'}
 # places with a ferry terminal a short walk away: the Downtown terminal is across Quay St from Waitematā. No other wharf is near these routes
 FERRY={'BRI'}
@@ -229,3 +229,10 @@ LOOP='INN'
 # places where lines pass each other and you can change between them (within about 200 m in real life): build.py works out where each stop goes
 MEET={'AVO':['18','22','67'],'BDO':['25','64','65'],'BHB':['25','68'],'BMK':['30','65'],'GRL':['65','70'],'MWH':['25','27','64'],'MOR':['20','22'],'GLY':['18','20'],'HBO':['27','68'],'KRD':['InnerLink','18','CityLink'],'KGL':['20','22','24'],
 'WSP':['18','65'],'MDB':['65','75'],'MTA':['22','66','OuterLink'],'MEV':['27','64'],'DMA':['25','66'],'PRN':['InnerLink','OuterLink'],'PTC':['66','OuterLink','18'],'ROY':['30','66'],'TKG':['27','66'],'TLP':['20','InnerLink','OuterLink'],'OWA':['24','66']}
+
+# NAMES come in two levels: the main places are bigger and white, the rest smaller and grey. PASS are places buses only pass (no interchange,
+# no station, not the end of a line): not written on the map, but still used to say where a bus is
+MAIN={'WYN','BRI','CIV','KRD','UNI','NMK','PTC','KGL','STL','MTA','AVO','NLY','ONE','PAN','GLI','SYL','OTA','GRL','SHE','TLP','ROY','TKG','BDO','DMA','PCB'}
+PASS={'HBY','WMR','NWB','BSA','RMG','OKB','MIS','EAS','GLD'}
+PASSED=[n for n in NAMES if n[0] in PASS];NAMES=[n for n in NAMES if n[0] not in PASS]
+SIZE={k:.8 if k in MAIN else .66 for k,_ in NAMES}

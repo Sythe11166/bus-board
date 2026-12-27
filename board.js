@@ -31,7 +31,7 @@ const TAG=D.B.map(([i,s,x,y,w,h])=>{const g=el('g',{class:'tag'},TG);el('rect',{
 const TRAIN=['M12 2.6C7.4 2.6 5 4.6 5 8V15.2A3 3 0 0 0 8 18.2H16A3 3 0 0 0 19 15.2V8C19 4.6 16.6 2.6 12 2.6ZM10 4.7H14A.75 .75 0 0 1 14 6.2H10A.75 .75 0 0 1 10 4.7ZM8.3 7.6H15.7A1.2 1.2 0 0 1 16.9 8.8V11A1.2 1.2 0 0 1 15.7 12.2H8.3A1.2 1.2 0 0 1 7.1 11V8.8A1.2 1.2 0 0 1 8.3 7.6ZM8.5 14A1.15 1.15 0 1 0 8.5 16.3A1.15 1.15 0 1 0 8.5 14ZM15.5 14A1.15 1.15 0 1 0 15.5 16.3A1.15 1.15 0 1 0 15.5 14Z','M8.3 19.2H10.5L9.9 20H14.1L13.5 19.2H15.7L18 22.2H15.8L15.2 21.4H8.8L8.2 22.2H6Z'];
 const FERRY=['M11.1 2.2H12.9V4H15.4L16.4 8H18.2V12.1L20.6 12.9L18 18.6C17 18.6 16.4 18.1 15.6 17.6C14.6 18.3 13.4 18.8 12 18.8C10.6 18.8 9.4 18.3 8.4 17.6C7.6 18.1 7 18.6 6 18.6L3.4 12.9L5.8 12.1V8H7.6L8.6 4H11.1ZM9.8 5.4L9.2 7.8H14.8L14.2 5.4ZM7.4 9.5V11.5L12 10L16.6 11.5V9.5Z','M3.6 19.9C5 19.9 5.8 19.6 7 18.9C10 20.6 14 20.6 17 18.9C18.2 19.6 19 19.9 20.4 19.9V21.5C19 21.5 18 21.2 17 20.7C14 22.2 10 22.2 7 20.7C6 21.2 5 21.5 3.6 21.5Z'];
 const badge=(k,P,x,y)=>{const g=el('g',{class:k,transform:`translate(${x} ${y})`},names);el('circle',{r:.48,fill:'#f9ea07'},g);const b=el('g',{transform:'scale(.0335) translate(-12 -12.3)',fill:'#03192e'},g);for(const d of P)el('path',{d,'fill-rule':'evenodd'},b)};
-for(const[s,x,y,a,,,,,tr,fe]of D.N){T(x,y,s,a,.8,names);if(tr)badge('tr',TRAIN,tr,y-.28);if(fe)badge('fe',FERRY,fe,y-.28)}
+for(const[s,x,y,a,,,,,tr,fe,z]of D.N){T(x,y-.28+z*.35,s,a,z,names).classList.add(z<.7?'minor':'main');if(tr)badge('tr',TRAIN,tr,y-.28);if(fe)badge('fe',FERRY,fe,y-.28)}
 /* timetable */
 function progress(q,m){const x=m-q[0];if(x<0||x>q[1])return null;if(!q[2])return x/q[1];for(let i=1;i<q[2].length;i++)if(x<=q[2][i][0]){const a=q[2][i-1],b=q[2][i];return a[1]+(x-a[0])/(b[0]-a[0]||1)*(b[1]-a[1])}return 1}
 /* each service's trips for the kind of day being shown. After a Friday or Saturday some routes also run at 1am, 2am and 3am */
@@ -64,7 +64,8 @@ function draw(){
   if(!live){if(document.activeElement!==$('time')||playing)$('time').value=t;$('nil').hidden=!(follow&&!buses.length);const q=Math.floor((t-300)/15);bars.forEach((e,i)=>e.classList.toggle('on',i===q))}
   if(sel!=null)tell()}
 let said='';
-function where(b){const g=b.r.S.find(g=>b.s<=g.s+g.n)||b.r.S.at(-1);let i=1;while(i<g.p.length-1&&g.C[i]<b.s-g.s)i++;const p=g.p[i];return D.N.reduce((m,n)=>Math.hypot(n[4]-p[0],n[5]-p[1])<Math.hypot(m[4]-p[0],m[5]-p[1])?n:m)[0]}
+const SPOTS=[...D.N.map(n=>[n[0],n[4],n[5]]),...D.M];
+function where(b){const g=b.r.S.find(g=>b.s<=g.s+g.n)||b.r.S.at(-1);let i=1;while(i<g.p.length-1&&g.C[i]<b.s-g.s)i++;const p=g.p[i];return SPOTS.reduce((m,n)=>Math.hypot(n[1]-p[0],n[2]-p[1])<Math.hypot(m[1]-p[0],m[2]-p[1])?n:m)[0]}
 const TO={VIA:'the city',CIV:'the city',BRI:'Waitematā',KRD:'Karanga-a-Hape',GRB:'Blockhouse Bay',NMS:'Newmarket',MEO:'Pt Chevalier'};
 function tell(){const L=buses.filter(b=>b.led===sel);const s=L.length?L.slice(0,4).map(b=>{const to=b.r.to[b.way],n=b.r.c==='INN'?(b.way?'anticlockwise':'clockwise'):'to '+(b.r.c==='70'&&!b.way?'Waitematā':b.r.c==='70'?'Panmure and Botany':TO[to]||(D.N.find(n=>n[6]===to)||[to])[0]);return`<b>${b.r.n||(b.r.g===b.r.c.replace(/\D+$/,'')?b.r.c:b.r.g)}</b> near ${where(b)}, ${n}`+(b.occ?`, ${b.occ}`:'')}).join('<br>'):'Nothing at that light right now.';if(s!==said)$('say').innerHTML=said=s}
 svg.addEventListener('click',e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());let b=-1,m=1;D.L.forEach((l,i)=>{const q=Math.hypot(l[0]-p.x,l[1]-p.y)-(lit.has(i)?.35:only.size&&!only.has(GR[l[2]][0])?9:0);if(q<m){m=q;b=i}});if(b>=0){sel=b;tell()}});
