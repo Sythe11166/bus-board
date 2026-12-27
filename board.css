@@ -24,8 +24,6 @@ header p{margin:4px 0 0;color:var(--soft)}
 #board text{font-family:"Inter","Segoe UI",sans-serif;fill:#f2f2ee;font-weight:600;paint-order:stroke;stroke:#101316;stroke-width:.16;stroke-linejoin:round;pointer-events:none}
 .edge,.in{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .edge{stroke:#000}.edge.stop{stroke-width:.62}.edge.neck{stroke-width:.3}.edge.link{stroke-width:.32}
-/* a ring interchange: harbour water inside, ripples behind */
-.sea{fill:url(#sea);stroke:#000;stroke-width:.44}.shore{fill:none;stroke:#fff;stroke-width:.2}.some .shore{stroke:#4d585f}.wave{fill:none;stroke:#4f9be0;stroke-width:.1}
 .in{stroke:#fff}.in.stop{stroke-width:.46}.in.neck,.in.link{stroke-width:.16}
 .some .in{stroke:#4d585f}.some .in.on{stroke:#fff}.some .at:not(.on){fill:#23292e}
 .rt path{fill:none;stroke-linejoin:round;stroke-linecap:round}

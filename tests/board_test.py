@@ -69,8 +69,6 @@ def drawing():   # the board itself: lights in step, clear of crossings and of e
       for s in segs:
         on={n for n,m in enumerate(M) if near(s,m[:2])[0]<.03}
         if on&seen:seen|=on
-    if k in D['S']:      # a ring: every stop sits on it
-      a,b,r=D['S'][k];odd+=[(k,D['G'][m[2]][0],'off the ring') for m in M if abs(math.dist(m[:2],(a,b))-r)>.03];continue
     if len(seen)<len(M):odd.append((k,'in pieces',[D['G'][M[n][2]][0] for n in range(len(M)) if n not in seen]))
     for s in segs:
       for a,c in zip(s,s[1:]):
@@ -171,12 +169,11 @@ async def main():
       g_={i:min(math.hypot(max(x0-x,0,x-x1),max(y0-y,0,y-y1)) for x,y in q) for i,q in pts.items()};i=min(g_,key=g_.get)
       if g_[i]<.14:on.append((nm,D['G'][i][0],round(g_[i],2)))
       if N[6] not in hubs and i not in N[7]:lost.append((nm,'is nearest the',D['G'][i][0]))
-    tr=await g.evaluate("""()=>[...document.querySelectorAll('#board .names .tr,#board .names .fe')].map(e=>{const m=e.transform.baseVal.consolidate().matrix,b=e.getBBox();return[m.e+b.x*m.a,m.e+(b.x+b.width)*m.a,m.f+b.y*m.d,m.f+(b.y+b.height)*m.d]})""");tn=[n[0] for n in D['N'] for _ in filter(None,n[8:10])]
+    tr=await g.evaluate("""()=>[...document.querySelectorAll('#board .names .tr,#board .names .fe')].map(e=>{const m=e.transform.baseVal.consolidate().matrix,b=e.getBBox();return[m.e+b.x*m.a,m.e+(b.x+b.width)*m.a,m.f+b.y*m.d,m.f+(b.y+b.height)*m.d]})""");tn=[n[0] for n in D['N'] for _ in n[8:]]
     hit=lambda a,b,m=.05:a[0]<b[1]+m and b[0]<a[1]+m and a[2]<b[3]+m and b[2]<a[3]+m
     tb=[(x-w/2,x+w/2,y-h/2,y+h/2) for _,_,x,y,w,h in D['B']];nb=[tuple(b[1:]) for b in box]
-    ring=[t for t in tr if any(math.dist(((t[0]+t[1])/2,(t[2]+t[3])/2),q[:2])<q[2]-.4 for q in D['S'].values())];tr=[t for t in tr if t not in ring]
     odd=[(tn[k],'icon on something') for k,t in enumerate(tr) if any(hit(t,b) for b in tb+nb+tr[:k]) or any(t[0]-.12<x<t[1]+.12 and t[2]-.12<y<t[3]+.12 for q in pts.values() for x,y in q)]
-    check('a train beside the 20 places with a station and a ferry at Waitemat\u0101, clear of everything',len(tr)==19==len(tn) and len(ring)==2 and {'Te Waihorotiu','Karanga-a-Hape','Newmarket','New Lynn'}<=set(tn) and not {'Mt Eden','Meadowbank','Remuera'}&set(tn) and not odd,odd or len(tr))
+    check('a train beside the 20 places with a station and a ferry at Waitemat\u0101, clear of everything',len(tr)==21==len(tn) and tn.count('Waitemat\u0101')==2 and {'Waitemat\u0101','Te Waihorotiu','Karanga-a-Hape','Newmarket','New Lynn'}<=set(tn) and not {'Mt Eden','Meadowbank','Remuera'}&set(tn) and not odd,odd or len(tr))
     odd=[(box[i][0],box[j][0]) for i in range(len(nb)) for j in range(i) if hit(nb[i],nb[j],.1)]+[(b[0],'a number') for b,n in zip(box,nb) for t in tb if hit(n,t)];check('names clear of each other and of route numbers',not odd,odd)
     check('no place name touches a line',len(box)==len(D['N']) and not on,on);check('every name is beside a line that stops there',not lost,lost)
     if os.environ.get('SHOT'):await g.screenshot(path=OUT+'/wide.png',full_page=True)
